@@ -1,0 +1,118 @@
+export type TaskType = 'calendar' | 'quick' | 'unassigned';
+export type TaskStatus = 'todo' | 'done' | 'rescheduled';
+export type TaskSource = 'native' | 'google' | 'apple';
+export type RepeatRule = 'none' | 'daily' | 'weekly' | 'monthly';
+
+export interface Task {
+  id: string;
+  title: string;
+  type: TaskType;
+  date: string | null; // YYYY-MM-DD
+  startTime: string | null; // HH:mm
+  endTime: string | null; // HH:mm
+  reminderAt: string | null; // YYYY-MM-DD HH:mm
+  repeatRule: RepeatRule;
+  goalId: string | null;
+  note: string;
+  status: TaskStatus;
+  source: TaskSource;
+  externalEventId?: string;
+  createdAt: string;
+}
+
+export interface Goal {
+  id: string;
+  title: string;
+  deadline?: string;
+  color: string;
+  linkedDiaryQuestion?: boolean;
+}
+
+export interface Habit {
+  id: string;
+  title: string;
+  frequency: 'daily' | '3x_week' | 'weekly' | '5x_week';
+  color: string;
+  goalId?: string;
+}
+
+export interface HabitLog {
+  id: string;
+  habitId: string;
+  date: string; // YYYY-MM-DD
+  done: boolean;
+}
+
+export type QuestionType = 'scale' | 'smileys' | 'text';
+
+export interface DiaryQuestion {
+  id: string;
+  text: string;
+  type: QuestionType;
+  order: number;
+  active: boolean;
+  goalId?: string;
+}
+
+export interface DiaryEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  answers: Record<string, { rating?: number; text?: string }>;
+  overallMood?: number;
+  goalReflection?: string;
+}
+
+export interface Contact {
+  id: string;
+  name: string;
+  birthday: string; // YYYY-MM-DD or MM-DD
+  phone?: string;
+  note?: string;
+  avatar?: string;
+}
+
+export interface Holiday {
+  id: string;
+  countryCode: string;
+  date: string; // YYYY-MM-DD or MM-DD
+  title: string;
+}
+
+export interface NoteItem {
+  id: string;
+  title: string;
+  content: string;
+  updatedAt: string;
+  pinned?: boolean;
+}
+
+export interface UserSettings {
+  googleConnected: boolean;
+  googleAccount?: string;
+  googleTargetCalendar: string;
+  googleAutoSync: boolean;
+  appleCalDavToken: string;
+  telegramConnected: boolean;
+  telegramChatId?: string;
+  telegramAuthCode: string;
+  telegramTaskReminders: boolean;
+  telegramHabitReminders: boolean;
+  telegramMorningSummary: boolean;
+  telegramEveningSummary: boolean;
+  telegramSummaryTime: string;
+  telegramEveningTime: string;
+  theme: 'light' | 'dark';
+  quickNote: string;
+  userCountry: string;
+}
+
+export type ActiveScreen =
+  | 'calendar'
+  | 'diary'
+  | 'goals'
+  | 'stats'
+  | 'notes'
+  | 'contacts'
+  | 'settings';
+
+export type CalendarViewMode = 'day' | 'week' | 'month';
