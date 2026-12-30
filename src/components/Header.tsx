@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
   Search,
+  Zap,
+  CloudOff,
   RefreshCw,
   Bell,
   Plus,
@@ -8,6 +10,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { usePlanner } from '../context/PlannerContext';
+import { statusText, useSync } from '../sync/store';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 
@@ -19,6 +22,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({ onOpenQuickAdd, onOpenTaskModal }) => {
   const {
     activeScreen,
+    setActiveScreen,
     calendarView,
     setCalendarView,
     currentDate,
@@ -30,7 +34,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenQuickAdd, onOpenTaskModal 
   } = usePlanner();
 
   const [quickInputText, setQuickInputText] = useState('');
-  const [isSyncing, setIsSyncing] = useState(false);
+  const { status, email, sync } = useSync();
 
   const formatMonthTitle = () => {
     const formatted = format(currentDate, 'LLLL yyyy', { locale: ru });
@@ -63,17 +67,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenQuickAdd, onOpenTaskModal 
     );
   };
 
-  const handleSyncClick = () => {
-    setIsSyncing(true);
-    setTimeout(() => {
-      setIsSyncing(false);
-      triggerSimulatedTelegramNotification(
-        'Синхронизация завершена',
-        'События Google Calendar и Apple CalDAV успешно обновлены.'
-      );
-    }, 1000);
-  };
-
   const screenTitles: Record<string, string> = {
     calendar: formatMonthTitle(),
     diary: 'Вечерний Дневник',
@@ -85,41 +78,41 @@ export const Header: React.FC<HeaderProps> = ({ onOpenQuickAdd, onOpenTaskModal 
   };
 
   return (
-    <header className="flex justify-between items-center w-full px-8 h-16 bg-white dark:bg-[#191c1d] border-b border-[#E5E7EB] dark:border-[#2e3132] sticky top-0 z-30 select-none shadow-2xs">
-      <div className="flex items-center gap-6">
-        <h2 className="font-bold text-xl text-[#111827] dark:text-[#f0f1f2] tracking-tight min-w-[170px]">
+    <header className="flex justify-between items-center w-full gap-3 px-4 md:px-8 h-16 bg-white dark:bg-page border-b border-line dark:border-line sticky top-0 z-30 select-none shadow-2xs">
+      <div className="flex items-center gap-3 md:gap-6 min-w-0">
+        <h2 className={`font-semibold text-xl text-ink tracking-tight truncate md:min-w-[170px] ${activeScreen === 'calendar' ? 'hidden sm:block' : ''}`}>
           {screenTitles[activeScreen] || 'Планер'}
         </h2>
 
         {/* View mode switcher ONLY on Calendar screen */}
         {activeScreen === 'calendar' && (
-          <div className="flex bg-[#F3F4F6] dark:bg-[#2e3132] p-1 rounded-lg border border-gray-200 dark:border-gray-700">
+          <div className="flex bg-mist dark:bg-mist p-1 rounded-lg border border-gray-200 dark:border-gray-700">
             <button
               onClick={() => setCalendarView('day')}
-              className={`px-3.5 py-1 text-xs transition-all ${
+              className={`px-2 sm:px-3.5 py-1 text-xs transition-all ${
                 calendarView === 'day'
-                  ? 'font-semibold rounded-md bg-white dark:bg-[#191c1d] text-[#111827] dark:text-[#f0f1f2] shadow-xs'
-                  : 'font-medium text-[#6B7280] hover:text-[#111827] dark:hover:text-[#f0f1f2]'
+                  ? 'font-semibold rounded-md bg-white dark:bg-page text-ink dark:text-ink shadow-xs'
+                  : 'font-medium text-mut hover:text-ink dark:hover:text-ink'
               }`}
             >
               День
             </button>
             <button
               onClick={() => setCalendarView('week')}
-              className={`px-3.5 py-1 text-xs transition-all ${
+              className={`px-2 sm:px-3.5 py-1 text-xs transition-all ${
                 calendarView === 'week'
-                  ? 'font-semibold rounded-md bg-white dark:bg-[#191c1d] text-[#111827] dark:text-[#f0f1f2] shadow-xs'
-                  : 'font-medium text-[#6B7280] hover:text-[#111827] dark:hover:text-[#f0f1f2]'
+                  ? 'font-semibold rounded-md bg-white dark:bg-page text-ink dark:text-ink shadow-xs'
+                  : 'font-medium text-mut hover:text-ink dark:hover:text-ink'
               }`}
             >
               Неделя
             </button>
             <button
               onClick={() => setCalendarView('month')}
-              className={`px-3.5 py-1 text-xs transition-all ${
+              className={`px-2 sm:px-3.5 py-1 text-xs transition-all ${
                 calendarView === 'month'
-                  ? 'font-semibold rounded-md bg-white dark:bg-[#191c1d] text-[#111827] dark:text-[#f0f1f2] shadow-xs'
-                  : 'font-medium text-[#6B7280] hover:text-[#111827] dark:hover:text-[#f0f1f2]'
+                  ? 'font-semibold rounded-md bg-white dark:bg-page text-ink dark:text-ink shadow-xs'
+                  : 'font-medium text-mut hover:text-ink dark:hover:text-ink'
               }`}
             >
               Месяц
@@ -129,7 +122,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenQuickAdd, onOpenTaskModal 
       </div>
 
       {/* Quick input bar */}
-      <form onSubmit={handleQuickAddSubmit} className="flex-1 max-w-md mx-6">
+      <form onSubmit={handleQuickAddSubmit} className={`hidden flex-1 max-w-md mx-6 ${activeScreen === 'calendar' ? '2xl:block' : 'xl:block'}`}>
         <div className="relative w-full group">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
@@ -137,29 +130,33 @@ export const Header: React.FC<HeaderProps> = ({ onOpenQuickAdd, onOpenTaskModal 
             value={quickInputText}
             onChange={(e) => setQuickInputText(e.target.value)}
             placeholder="Быстрый ввод: 'Встреча завтра в 15:00'..."
-            className="w-full bg-[#F9FAFB] dark:bg-[#2e3132] text-[#111827] dark:text-[#f0f1f2] border border-gray-200 dark:border-gray-700 rounded-lg py-2 pl-9 pr-4 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-[#9CA3AF]"
+            className="w-full bg-mist dark:bg-mist text-ink dark:text-ink border border-gray-200 dark:border-gray-700 rounded-lg py-2 pl-9 pr-4 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-mut"
           />
         </div>
       </form>
 
       {/* Action buttons & Sync indicators */}
-      <div className="flex items-center gap-4">
-        {/* Sync indicators */}
-        <div className="flex -space-x-1.5" title="Статус синхронизации Google & Apple">
-          <div className="w-7 h-7 rounded-full border-2 border-white dark:border-[#191c1d] bg-blue-100 dark:bg-blue-900/60 flex items-center justify-center text-[10px] font-bold text-blue-600 dark:text-blue-300">
-            G
-          </div>
-          <div className="w-7 h-7 rounded-full border-2 border-white dark:border-[#191c1d] bg-orange-100 dark:bg-orange-900/60 flex items-center justify-center text-[10px] font-bold text-orange-600 dark:text-orange-300">
-            A
-          </div>
-        </div>
+      <div className="flex items-center gap-1 md:gap-4 ml-auto">
+        <button
+          type="button"
+          onClick={onOpenQuickAdd}
+          title="Быстрый ввод задачи"
+          aria-label="Быстрый ввод задачи"
+          className={`p-2 rounded-lg hover:bg-mist text-mut hover:text-ink ${activeScreen === 'calendar' ? '2xl:hidden' : 'xl:hidden'}`}
+        >
+          <Zap className="w-4 h-4" />
+        </button>
 
         <button
-          onClick={handleSyncClick}
-          title="Синхронизировать календари"
-          className="p-2 rounded-lg hover:bg-[#F3F4F6] dark:hover:bg-[#2e3132] text-[#6B7280] hover:text-[#111827] transition-colors"
+          type="button"
+          onClick={() => (email ? sync() : setActiveScreen('settings'))}
+          title={email ? statusText(status) : 'Войти, чтобы записи были и на iPhone, и на ноутбуке'}
+          aria-label="Синхронизировать"
+          className="p-2 rounded-lg hover:bg-mist text-mut hover:text-ink transition-colors"
         >
-          <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin text-[#3B82F6]' : ''}`} />
+          {email && (status.name === 'ok' || status.name === 'syncing')
+            ? <RefreshCw className={`w-4 h-4 ${status.name === 'syncing' ? 'animate-spin motion-reduce:animate-none text-brand' : ''}`} />
+            : <CloudOff className="w-4 h-4" />}
         </button>
 
         <div className="relative">
@@ -171,21 +168,23 @@ export const Header: React.FC<HeaderProps> = ({ onOpenQuickAdd, onOpenTaskModal 
               )
             }
             title="Статус Telegram уведомлений"
-            className="p-2 rounded-lg hover:bg-[#F3F4F6] dark:hover:bg-[#2e3132] text-[#6B7280] hover:text-[#111827] transition-colors relative"
+            className="p-2 rounded-lg hover:bg-mist dark:hover:bg-mist text-mut hover:text-ink transition-colors relative"
           >
             <Bell className="w-4 h-4" />
             {settings.telegramConnected && (
-              <span className="absolute top-1 right-1 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-white dark:ring-[#191c1d]"></span>
+              <span className="absolute top-1 right-1 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-white dark:ring-page"></span>
             )}
           </button>
         </div>
 
         <button
           onClick={onOpenTaskModal}
-          className="flex items-center gap-1.5 px-4 py-2 bg-[#111827] dark:bg-[#3B82F6] text-white text-xs font-semibold rounded-lg hover:bg-gray-800 dark:hover:bg-blue-600 transition-all shadow-sm"
+          aria-label="Новая задача"
+          className="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-[#14222F] dark:bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-gray-800 dark:hover:bg-blue-600 transition-all shadow-sm"
         >
           <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-          <span>Быстрое добавление</span>
+          <span className="hidden md:inline whitespace-nowrap">Новая задача</span>
+          <span className={`md:hidden ${activeScreen === 'calendar' ? 'hidden sm:inline' : ''}`}>Задача</span>
         </button>
       </div>
     </header>

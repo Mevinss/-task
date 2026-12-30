@@ -31,14 +31,14 @@ export const StatisticsView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-[#F9FAFB] dark:bg-[#191c1d] overflow-y-auto p-8 select-none space-y-8">
+    <div className="flex-1 flex flex-col bg-mist dark:bg-page overflow-y-auto p-8 select-none space-y-8">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-gray-200 dark:border-gray-800">
         <div>
           <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
             ОБЗОР ПРОДУКТИВНОСТИ
           </span>
-          <h2 className="font-bold text-xl text-[#111827] dark:text-[#f0f1f2] tracking-tight">
+          <h2 className="font-bold text-xl text-ink dark:text-ink tracking-tight">
             Статистика
           </h2>
         </div>
@@ -48,7 +48,7 @@ export const StatisticsView: React.FC = () => {
             <select
               value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
-              className="appearance-none bg-white dark:bg-[#2e3132] text-xs font-semibold text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg pl-3 pr-8 py-1.5 focus:outline-none cursor-pointer"
+              className="appearance-none bg-white dark:bg-mist text-xs font-semibold text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg pl-3 pr-8 py-1.5 focus:outline-none cursor-pointer"
             >
               <option value="Последние 30 дней">Последние 30 дней</option>
               <option value="Последние 7 дней">Последние 7 дней</option>
@@ -59,7 +59,7 @@ export const StatisticsView: React.FC = () => {
 
           <button
             onClick={() => alert('Экспорт данных в процессе...')}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#3B82F6] text-white text-xs font-semibold rounded-lg hover:bg-blue-600 transition-all shadow-xs"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-600 transition-all shadow-xs"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Экспорт данных</span>
@@ -70,13 +70,13 @@ export const StatisticsView: React.FC = () => {
       {/* Top 4 KPI Metrics Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Metric 1 */}
-        <div className="bg-white dark:bg-[#2e3132] p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-3">
+        <div className="bg-white dark:bg-mist p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-3">
           <div className="flex items-center justify-between text-[11px] font-bold text-gray-400">
             <span className="text-emerald-500 font-semibold">+3% за прошлый месяц</span>
           </div>
           <div>
             <p className="text-xs font-semibold text-gray-500">Выполнено задач</p>
-            <p className="text-3xl font-extrabold text-[#111827] dark:text-[#f0f1f2] mt-0.5">
+            <p className="text-3xl font-extrabold text-ink dark:text-ink mt-0.5">
               85%
             </p>
           </div>
@@ -86,29 +86,29 @@ export const StatisticsView: React.FC = () => {
         </div>
 
         {/* Metric 2 */}
-        <div className="bg-white dark:bg-[#2e3132] p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-3">
+        <div className="bg-white dark:bg-mist p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-3">
           <div className="flex items-center justify-between text-[11px] font-bold text-gray-400">
             <span>Пиковая стабильность</span>
           </div>
           <div>
             <p className="text-xs font-semibold text-gray-500">Индекс привычек</p>
-            <p className="text-3xl font-extrabold text-[#111827] dark:text-[#f0f1f2] mt-0.5">
+            <p className="text-3xl font-extrabold text-ink dark:text-ink mt-0.5">
               92%
             </p>
           </div>
           <div className="w-full h-1 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-            <div className="h-full bg-[#3B82F6] rounded-full w-[92%]" />
+            <div className="h-full bg-blue-600 rounded-full w-[92%]" />
           </div>
         </div>
 
         {/* Metric 3 */}
-        <div className="bg-white dark:bg-[#2e3132] p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-3">
+        <div className="bg-white dark:bg-mist p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-3">
           <div className="flex items-center justify-between text-[11px] font-bold text-gray-400">
             <span>Рекорд: 21 день</span>
           </div>
           <div>
             <p className="text-xs font-semibold text-gray-500">Стрик рефлексии</p>
-            <p className="text-3xl font-extrabold text-[#111827] dark:text-[#f0f1f2] mt-0.5">
+            <p className="text-3xl font-extrabold text-ink dark:text-ink mt-0.5">
               12 дней
             </p>
           </div>
@@ -118,13 +118,13 @@ export const StatisticsView: React.FC = () => {
         </div>
 
         {/* Metric 4 */}
-        <div className="bg-white dark:bg-[#2e3132] p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-3">
+        <div className="bg-white dark:bg-mist p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-3">
           <div className="flex items-center justify-between text-[11px] font-bold text-gray-400">
             <span>Часов фокуса: 42ч</span>
           </div>
           <div>
             <p className="text-xs font-semibold text-gray-500">Главная цель</p>
-            <p className="text-3xl font-extrabold text-[#111827] dark:text-[#f0f1f2] mt-0.5 truncate">
+            <p className="text-3xl font-extrabold text-ink dark:text-ink mt-0.5 truncate">
               Здоровье
             </p>
           </div>
@@ -138,12 +138,12 @@ export const StatisticsView: React.FC = () => {
       {/* Middle Row Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Activity Density (2/3 width) */}
-        <div className="lg:col-span-2 bg-white dark:bg-[#2e3132] p-6 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-6 flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-white dark:bg-mist p-6 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-6 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-sm text-[#111827] dark:text-[#f0f1f2]">
+            <h3 className="font-bold text-sm text-ink dark:text-ink">
               Активность по дням
             </h3>
-            <span className="text-[10px] font-semibold bg-gray-100 dark:bg-[#191c1d] text-gray-500 px-2 py-0.5 rounded-md">
+            <span className="text-[10px] font-semibold bg-gray-100 dark:bg-page text-gray-500 px-2 py-0.5 rounded-md">
               Последние 30 дней
             </span>
           </div>
@@ -170,7 +170,7 @@ export const StatisticsView: React.FC = () => {
         </div>
 
         {/* Highlight Card (1/3 width) */}
-        <div className="bg-[#3B82F6] text-white p-7 rounded-2xl shadow-md shadow-blue-200 dark:shadow-none flex flex-col justify-between space-y-6">
+        <div className="bg-blue-600 text-white p-7 rounded-2xl shadow-md shadow-blue-200 dark:shadow-none flex flex-col justify-between space-y-6">
           <div className="space-y-4">
             <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
               <Sparkles className="w-5 h-5 text-white" />
@@ -188,8 +188,8 @@ export const StatisticsView: React.FC = () => {
       </div>
 
       {/* Bottom Section: Weekly Progression */}
-      <div className="bg-white dark:bg-[#2e3132] p-6 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-6">
-        <h3 className="font-bold text-sm text-[#111827] dark:text-[#f0f1f2]">
+      <div className="bg-white dark:bg-mist p-6 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-6">
+        <h3 className="font-bold text-sm text-ink dark:text-ink">
           Динамика по дням недели
         </h3>
 
@@ -210,7 +210,7 @@ export const StatisticsView: React.FC = () => {
               </span>
               <div className="w-full bg-gray-100 dark:bg-gray-700 h-32 rounded-lg flex items-end p-1">
                 <div
-                  className="w-full bg-[#3B82F6] group-hover:bg-blue-600 rounded-md transition-all duration-300"
+                  className="w-full bg-blue-600 group-hover:bg-blue-600 rounded-md transition-all duration-300"
                   style={{ height: `${item.val}%` }}
                 />
               </div>

@@ -1,6 +1,9 @@
 import React from 'react';
 import { usePlanner } from '../../context/PlannerContext';
 import { Task, Holiday, Contact } from '../../types';
+import { EventChip, EventSheet, timeText } from '../../google/EventSheet';
+import { inGrid, lanes, type GoogleEvent } from '../../google/events';
+import { useGoogle } from '../../google/store';
 import {
   format,
   startOfWeek,
@@ -19,6 +22,8 @@ interface WeekViewProps {
 
 export const WeekView: React.FC<WeekViewProps> = ({ onSelectSlot, onEditTask }) => {
   const { currentDate, tasks, goals, holidays, contacts } = usePlanner();
+  const google = useGoogle();
+  const [event, setEvent] = React.useState<GoogleEvent | null>(null);
 
   // Get week days starting from Monday
   const weekStart = startOfWeek(currentDate, { weekStartsOn: 1 });
@@ -64,10 +69,10 @@ export const WeekView: React.FC<WeekViewProps> = ({ onSelectSlot, onEditTask }) 
   const currentTimeTopPx = ((currentHour - 7) * 60 + currentMinute) * (64 / 60);
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-white dark:bg-[#191c1d] overflow-y-auto select-none relative">
+    <div className="flex-1 flex flex-col min-h-0 bg-white dark:bg-page overflow-y-auto select-none relative">
       {/* Header Grid (Days of Week) */}
-      <div className="grid grid-cols-[64px_repeat(7,1fr)] border-b border-[#E5E7EB] dark:border-[#2e3132] bg-[#F9FAFB] dark:bg-[#191c1d] sticky top-0 z-20 shadow-2xs">
-        <div className="h-14 border-r border-[#E5E7EB] dark:border-[#2e3132]" />
+      <div className="min-w-[760px] md:min-w-0 grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-line dark:border-line bg-mist dark:bg-page sticky top-0 z-20 shadow-2xs">
+        <div className="h-14 border-r border-line dark:border-line" />
         {weekDays.map((day) => {
           const isDayToday = isToday(day);
           const dateStr = format(day, 'yyyy-MM-dd');
@@ -83,20 +88,20 @@ export const WeekView: React.FC<WeekViewProps> = ({ onSelectSlot, onEditTask }) 
           return (
             <div
               key={dateStr}
-              className={`text-center py-2.5 border-l border-[#E5E7EB] dark:border-[#2e3132] relative ${
+              className={`text-center py-2.5 border-l border-line dark:border-line relative ${
                 isDayToday ? 'bg-blue-50/60 dark:bg-blue-950/40' : ''
               }`}
             >
               <p
                 className={`text-[10px] font-bold uppercase tracking-wider ${
-                  isDayToday ? 'text-[#3B82F6] dark:text-blue-400' : 'text-[#6B7280]'
+                  isDayToday ? 'text-brand dark:text-blue-400' : 'text-mut'
                 }`}
               >
                 {dayName}
               </p>
               <p
                 className={`text-sm font-bold mt-0.5 ${
-                  isDayToday ? 'text-[#3B82F6] dark:text-blue-400' : 'text-[#111827] dark:text-[#f0f1f2]'
+                  isDayToday ? 'text-brand dark:text-blue-400' : 'text-ink dark:text-ink'
                 }`}
               >
                 {dayNum}
@@ -127,8 +132,10 @@ export const WeekView: React.FC<WeekViewProps> = ({ onSelectSlot, onEditTask }) 
                 </div>
               )}
 
+              <div className="px-1 text-left">{google.on(dateStr).filter((e) => !inGrid(e)).map((e) => <EventChip key={e.id} event={e} onOpen={setEvent} className="mt-0.5 px-1 py-0.5 text-[10px]" />)}</div>
+
               {isDayToday && (
-                <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-[#3B82F6] rounded-full" />
+                <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-blue-600 rounded-full" />
               )}
             </div>
           );
@@ -136,13 +143,13 @@ export const WeekView: React.FC<WeekViewProps> = ({ onSelectSlot, onEditTask }) 
       </div>
 
       {/* Time Slots Grid */}
-      <div className="relative grid grid-cols-[64px_repeat(7,1fr)] min-h-[1024px] flex-1">
+      <div className="relative min-w-[760px] md:min-w-0 grid grid-cols-[64px_repeat(7,minmax(0,1fr))] min-h-[1024px] flex-1">
         {/* Time Labels Column */}
-        <div className="border-r border-[#E5E7EB] dark:border-[#2e3132] bg-[#F9FAFB] dark:bg-[#191c1d]">
+        <div className="border-r border-line dark:border-line bg-mist dark:bg-page">
           {hours.map((h) => (
             <div
               key={h}
-              className="h-16 text-right pr-3 text-[11px] text-[#9CA3AF] pt-2 font-medium"
+              className="h-16 text-right pr-3 text-[11px] text-mut pt-2 font-medium"
             >
               {`${h.toString().padStart(2, '0')}:00`}
             </div>
@@ -156,11 +163,14 @@ export const WeekView: React.FC<WeekViewProps> = ({ onSelectSlot, onEditTask }) 
             const dayTasks = tasks.filter(
               (t) => t.type === 'calendar' && t.date === dateStr && t.status !== 'done'
             );
+            const events = google.on(dateStr).filter(inGrid);
+            const place = lanes([...events.map((e) => ({ id: e.id, start: e.start!, end: e.end })), ...dayTasks.map((t) => ({ id: t.id, start: t.startTime || '07:00', end: t.endTime }))]);
+            const side = (id: string) => ({ left: `calc(${place.get(id)!.left * 100}% + 4px)`, width: `calc(${place.get(id)!.width * 100}% - 8px)` });
 
             return (
               <div
                 key={dateStr}
-                className={`border-r border-[#E5E7EB] dark:border-[#2e3132] relative h-full group/col ${
+                className={`border-r border-line dark:border-line relative h-full group/col ${
                   isToday(day) ? 'bg-blue-50/20 dark:bg-blue-950/10' : ''
                 }`}
               >
@@ -174,6 +184,19 @@ export const WeekView: React.FC<WeekViewProps> = ({ onSelectSlot, onEditTask }) 
                       className="h-16 border-b border-gray-100 dark:border-gray-800/60 hover:bg-blue-50/40 dark:hover:bg-blue-900/20 cursor-pointer transition-colors"
                       title={`Нажмите, чтобы добавить задачу на ${hourStr}`}
                     />
+                  );
+                })}
+
+                {events.map((e) => {
+                  const pos = calculateTaskPosition(e.start, e.end);
+                  return (
+                    <button key={e.id} type="button" onClick={() => setEvent(e)} title={`${e.title}, ${timeText(e)}, Google Календарь`}
+                      style={{ top: pos.top + 2, height: Math.min(pos.height, 1024 - pos.top) - 4, ...side(e.id) }}
+                      className="absolute z-10 rounded-lg border border-accent bg-accent/15 text-ink text-left px-2 py-1 overflow-hidden flex flex-col justify-start">
+                      <span className="text-xs font-semibold leading-tight truncate">{e.title}</span>
+                      <span className="text-[10px] text-mut truncate">{timeText(e)}</span>
+                      <span className="sr-only">, Google Календарь</span>
+                    </button>
                   );
                 })}
 
@@ -192,11 +215,12 @@ export const WeekView: React.FC<WeekViewProps> = ({ onSelectSlot, onEditTask }) 
                       style={{
                         top: `${pos.top}px`,
                         height: `${pos.height}px`,
+                        ...side(task.id),
                       }}
-                      className="absolute inset-x-1 z-10 p-0.5 cursor-pointer transition-all hover:scale-[1.01]"
+                      className="absolute z-10 p-0.5 cursor-pointer transition-all hover:scale-[1.01]"
                     >
                       <div
-                        className="h-full rounded-lg px-2 py-1.5 flex flex-col justify-between shadow-2xs border-l-4 transition-all"
+                        className="h-full overflow-hidden rounded-lg px-2 py-1.5 flex flex-col justify-between shadow-2xs border-l-4 transition-all"
                         style={{
                           backgroundColor: `${goalColor}15`,
                           borderColor: goalColor,
@@ -209,18 +233,13 @@ export const WeekView: React.FC<WeekViewProps> = ({ onSelectSlot, onEditTask }) 
                           </span>
 
                           {/* Source icons */}
-                          {task.source === 'google' && (
-                            <span className="text-[10px] text-blue-600 font-bold" title="Синхронизировано из Google Calendar">
-                              G
-                            </span>
-                          )}
                           {task.source === 'apple' && (
                             <Lock className="w-3 h-3 text-slate-500 shrink-0" />
                           )}
                         </div>
 
                         <div className="flex items-center justify-between text-[10px] text-gray-500 dark:text-gray-400 mt-1">
-                          <span>
+                          <span className="truncate">
                             {task.startTime || '10:00'} - {task.endTime || '11:00'}
                           </span>
                         </div>
@@ -243,6 +262,7 @@ export const WeekView: React.FC<WeekViewProps> = ({ onSelectSlot, onEditTask }) 
           )}
         </div>
       </div>
+      {event && <EventSheet event={event} onClose={() => setEvent(null)} />}
     </div>
   );
 };

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { PlannerProvider, usePlanner } from './context/PlannerContext';
-import { Sidebar } from './components/Sidebar';
+import { BottomNav, Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { RightPanel } from './components/RightPanel';
 import { CalendarView } from './components/calendar/CalendarView';
@@ -13,10 +13,19 @@ import { SettingsView } from './components/settings/SettingsView';
 import { TaskModal } from './components/tasks/TaskModal';
 import { QuickAddModal } from './components/tasks/QuickAddModal';
 import { TelegramNotificationToast } from './components/notifications/TelegramNotificationToast';
+import { FinanceView, UndoToast } from './finance/FinanceView';
+import { OperationSheet } from './finance/OperationSheet';
+import { FinanceProvider, useFinance } from './finance/store';
+import { GoogleProvider } from './google/store';
+import { MoodView } from './day/MoodView';
+import { TodayView } from './day/TodayView';
+import { NewPasswordSheet } from './sync/Account';
+import { SyncProvider } from './sync/store';
 import { Task, TaskType } from './types';
 
 const PlannerMainLayout: React.FC = () => {
   const { activeScreen } = usePlanner();
+  const { draft } = useFinance();
 
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
@@ -48,20 +57,22 @@ const PlannerMainLayout: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#f8f9fa] dark:bg-[#191c1d] text-[#191c1d] dark:text-[#f0f1f2] font-sans">
-      {/* 1. Left Fixed Sidebar (260px) */}
+    <div className="flex h-dvh w-full overflow-hidden bg-page text-ink font-sans">
+      {/* 1. Left Fixed Sidebar (228px) */}
       <Sidebar />
 
-      {/* 2. Main Canvas (Margin-Left 260px, Margin-Right 400px when Calendar) */}
+      {/* 2. Main Canvas (отступы под боковую и правую панели) */}
       <div
-        className={`flex-1 flex flex-col min-h-screen ml-[260px] transition-all ${
-          activeScreen === 'calendar' ? 'mr-[400px]' : 'mr-0'
+        className={`flex-1 flex flex-col min-w-0 h-full md:ml-[228px] transition-all ${
+          activeScreen === 'calendar' ? 'lg:mr-[400px]' : 'mr-0'
         }`}
       >
-        <Header
-          onOpenQuickAdd={() => setIsQuickAddOpen(true)}
-          onOpenTaskModal={() => handleOpenNewTaskModal('calendar')}
-        />
+        {!['finance', 'today', 'mood'].includes(activeScreen) && (
+          <Header
+            onOpenQuickAdd={() => setIsQuickAddOpen(true)}
+            onOpenTaskModal={() => handleOpenNewTaskModal('calendar')}
+          />
+        )}
 
         <main className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
           {activeScreen === 'calendar' && (
@@ -70,6 +81,9 @@ const PlannerMainLayout: React.FC = () => {
               onEditTask={handleEditTask}
             />
           )}
+          {activeScreen === 'today' && <TodayView onEditTask={handleEditTask} onAddTask={(date) => handleOpenNewTaskModal('calendar', date)} />}
+          {activeScreen === 'mood' && <MoodView />}
+          {activeScreen === 'finance' && <FinanceView />}
           {activeScreen === 'diary' && <DiaryView />}
           {activeScreen === 'goals' && <GoalsHabitsView />}
           {activeScreen === 'stats' && <StatisticsView />}
@@ -77,6 +91,8 @@ const PlannerMainLayout: React.FC = () => {
           {activeScreen === 'contacts' && <ContactsView />}
           {activeScreen === 'settings' && <SettingsView />}
         </main>
+
+        <BottomNav />
       </div>
 
       {/* 3. Right Fixed Panel (400px) on Calendar screen */}
@@ -103,6 +119,9 @@ const PlannerMainLayout: React.FC = () => {
       />
 
       <TelegramNotificationToast />
+      {draft && <OperationSheet draft={draft} />}
+      <NewPasswordSheet />
+      <UndoToast />
     </div>
   );
 };
@@ -110,7 +129,13 @@ const PlannerMainLayout: React.FC = () => {
 export default function App() {
   return (
     <PlannerProvider>
-      <PlannerMainLayout />
+      <FinanceProvider>
+        <SyncProvider>
+          <GoogleProvider>
+            <PlannerMainLayout />
+          </GoogleProvider>
+        </SyncProvider>
+      </FinanceProvider>
     </PlannerProvider>
   );
 }

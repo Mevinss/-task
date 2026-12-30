@@ -1,1 +1,70 @@
 @import "tailwindcss";
+
+/* Без этой строки dark: смотрит на тему системы, а не на переключатель в приложении. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --page: #ffffff;
+  --ink: #14222f;
+  --mut: #51667a;
+  --brand: #2b5378;
+  --mist: #eef2f5;
+  --line: #d5dee5;
+  --accent: #a594ec;
+  --on-accent: #1c1440;
+  --accent-text: #5f49b8;
+  --sky-1: #8fb0c8;
+  --sky-2: #d3dfe5;
+  --sky-3: #f0dfcf;
+  --far: #a9bfce;
+  color-scheme: light;
+}
+.dark {
+  --page: #101c28;
+  --ink: #eaf1f6;
+  --mut: #9fb2c2;
+  --brand: #7fafd6;
+  --mist: #1c2b3a;
+  --line: #2b3c4c;
+  --accent-text: #c2b6f7;
+  --sky-1: #0e1d2d;
+  --sky-2: #2a4560;
+  --sky-3: #6e5560;
+  --far: #3d5870;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-ink: var(--ink);
+  --color-mut: var(--mut);
+  --color-brand: var(--brand);
+  --color-mist: var(--mist);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-text: var(--accent-text);
+  --color-far: var(--far);
+  --color-blue-50: #eef2f5;
+  --color-blue-100: #dbe5ed;
+  --color-blue-200: #bcd0df;
+  --color-blue-300: #9fc3e0;
+  --color-blue-400: #7fafd6;
+  --color-blue-500: #3f6f99;
+  --color-blue-600: #2b5378;
+  --color-blue-700: #23445f;
+  --color-blue-800: #1f3f5e;
+  --color-blue-900: #22384c;
+  --color-blue-950: #1c2b3a;
+}
+
+button:not(:disabled), select, summary { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+.sheet { animation: sheet-in 0.2s ease-out; }
+.sheet::backdrop { background: rgb(10 20 30 / 0.5); }
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition: none !important; }
+}

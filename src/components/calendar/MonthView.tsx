@@ -1,6 +1,9 @@
 import React from 'react';
 import { usePlanner } from '../../context/PlannerContext';
 import { Task } from '../../types';
+import { EventChip, EventSheet } from '../../google/EventSheet';
+import { byTime, type GoogleEvent } from '../../google/events';
+import { useGoogle } from '../../google/store';
 import {
   format,
   startOfMonth,
@@ -21,6 +24,8 @@ interface MonthViewProps {
 
 export const MonthView: React.FC<MonthViewProps> = ({ onSelectDate, onEditTask }) => {
   const { currentDate, tasks, goals, holidays, contacts } = usePlanner();
+  const google = useGoogle();
+  const [event, setEvent] = React.useState<GoogleEvent | null>(null);
 
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(monthStart);
@@ -37,9 +42,9 @@ export const MonthView: React.FC<MonthViewProps> = ({ onSelectDate, onEditTask }
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-white dark:bg-[#191c1d] overflow-y-auto select-none p-6">
+    <div className="flex-1 flex flex-col bg-white dark:bg-page overflow-y-auto select-none p-6">
       {/* Weekday headers */}
-      <div className="grid grid-cols-7 border-b border-[#e1e3e4] dark:border-[#2e3132] pb-2 mb-2 text-center text-xs font-semibold text-[#747687]">
+      <div className="grid grid-cols-7 border-b border-line dark:border-line pb-2 mb-2 text-center text-xs font-semibold text-mut">
         {weekDayNames.map((dayName) => (
           <div key={dayName}>{dayName}</div>
         ))}
@@ -56,6 +61,11 @@ export const MonthView: React.FC<MonthViewProps> = ({ onSelectDate, onEditTask }
             (t) => t.type === 'calendar' && t.date === dateStr && t.status !== 'done'
           );
 
+          const items = [
+            ...google.on(dateStr).map((g) => ({ start: g.start, title: g.title, google: g, task: null })),
+            ...dayCalendarTasks.map((task) => ({ start: task.startTime, title: task.title, google: null, task })),
+          ].sort(byTime);
+
           const dayHolidays = holidays.filter(
             (h) => h.date === dateStr || h.date === format(day, 'MM-dd')
           );
@@ -67,10 +77,10 @@ export const MonthView: React.FC<MonthViewProps> = ({ onSelectDate, onEditTask }
               onClick={() => onSelectDate(dateStr)}
               className={`p-2 rounded-xl border flex flex-col justify-between cursor-pointer transition-all min-h-[100px] ${
                 isDayToday
-                  ? 'border-[#1a3fe6] bg-[#3e5cff]/5 dark:bg-[#3e5cff]/10 font-bold'
+                  ? 'border-brand bg-blue-600/5 dark:bg-blue-600/10 font-bold'
                   : isCurrentMonth
-                  ? 'border-[#e1e3e4] dark:border-[#2e3132] bg-white dark:bg-[#191c1d] hover:border-[#1a3fe6]/50'
-                  : 'border-[#e1e3e4]/40 dark:border-[#2e3132]/40 bg-[#f8f9fa] dark:bg-[#2e3132]/30 text-[#747687]'
+                  ? 'border-line dark:border-line bg-white dark:bg-page hover:border-brand/50'
+                  : 'border-line/40 dark:border-line/40 bg-mist dark:bg-mist/30 text-mut'
               }`}
             >
               {/* Top row with date number & holiday badge */}
@@ -78,8 +88,8 @@ export const MonthView: React.FC<MonthViewProps> = ({ onSelectDate, onEditTask }
                 <span
                   className={`text-xs ${
                     isDayToday
-                      ? 'w-6 h-6 rounded-full bg-[#1a3fe6] text-white flex items-center justify-center'
-                      : 'text-[#191c1d] dark:text-[#f0f1f2]'
+                      ? 'w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center'
+                      : 'text-ink dark:text-ink'
                   }`}
                 >
                   {format(day, 'd')}
@@ -99,7 +109,9 @@ export const MonthView: React.FC<MonthViewProps> = ({ onSelectDate, onEditTask }
 
               {/* Task Chips */}
               <div className="mt-1 space-y-1 overflow-hidden flex-1">
-                {dayCalendarTasks.slice(0, 3).map((task) => (
+                {items.slice(0, 3).map(({ google: g, task }) => g ? (
+                  <EventChip key={g.id} event={g} onOpen={setEvent} className="px-1.5 py-0.5 text-[10px]" />
+                ) : (
                   <div
                     key={task.id}
                     onClick={(e) => {
@@ -116,9 +128,9 @@ export const MonthView: React.FC<MonthViewProps> = ({ onSelectDate, onEditTask }
                     <span className="truncate">{task.title}</span>
                   </div>
                 ))}
-                {dayCalendarTasks.length > 3 && (
-                  <div className="text-[9px] text-[#747687] font-medium pl-1">
-                    +{dayCalendarTasks.length - 3} ещё
+                {items.length > 3 && (
+                  <div className="text-[9px] text-mut font-medium pl-1">
+                    +{items.length - 3} ещё
                   </div>
                 )}
               </div>
@@ -126,6 +138,7 @@ export const MonthView: React.FC<MonthViewProps> = ({ onSelectDate, onEditTask }
           );
         })}
       </div>
+      {event && <EventSheet event={event} onClose={() => setEvent(null)} />}
     </div>
   );
 };

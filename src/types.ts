@@ -1,3 +1,6 @@
+import type { Mood } from './day/moods';
+import type { Place } from './day/weather';
+
 export type TaskType = 'calendar' | 'quick' | 'unassigned';
 export type TaskStatus = 'todo' | 'done' | 'rescheduled';
 export type TaskSource = 'native' | 'google' | 'apple';
@@ -60,6 +63,13 @@ export interface DiaryEntry {
   answers: Record<string, { rating?: number; text?: string }>;
   overallMood?: number;
   goalReflection?: string;
+  mood?: Mood;
+  causes?: string[];
+  moodNote?: string;
+  /** Симптомы аллергии, 0–3. */
+  symptoms?: number;
+  /** Индекс воздуха US AQI в момент отметки. */
+  aqi?: number;
 }
 
 export interface Contact {
@@ -87,10 +97,8 @@ export interface NoteItem {
 }
 
 export interface UserSettings {
-  googleConnected: boolean;
-  googleAccount?: string;
-  googleTargetCalendar: string;
-  googleAutoSync: boolean;
+  /** Закрытые адреса iCal Google Календаря. Дают доступ на чтение, никому их не показываем. */
+  calendars?: string[];
   appleCalDavToken: string;
   telegramConnected: boolean;
   telegramChatId?: string;
@@ -104,10 +112,16 @@ export interface UserSettings {
   theme: 'light' | 'dark';
   quickNote: string;
   userCountry: string;
+  place?: Place | null;
+  metrics?: string[];
+  allergens?: string[];
 }
 
 export type ActiveScreen =
+  | 'today'
   | 'calendar'
+  | 'finance'
+  | 'mood'
   | 'diary'
   | 'goals'
   | 'stats'

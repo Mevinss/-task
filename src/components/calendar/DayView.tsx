@@ -1,6 +1,9 @@
 import React from 'react';
 import { usePlanner } from '../../context/PlannerContext';
 import { Task } from '../../types';
+import { EventChip, EventSheet } from '../../google/EventSheet';
+import { inGrid, type GoogleEvent } from '../../google/events';
+import { useGoogle } from '../../google/store';
 import { format, addDays, subDays, isToday } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Plus, Clock, Gift } from 'lucide-react';
@@ -12,6 +15,8 @@ interface DayViewProps {
 
 export const DayView: React.FC<DayViewProps> = ({ onSelectSlot, onEditTask }) => {
   const { currentDate, setCurrentDate, tasks, goals, holidays, contacts } = usePlanner();
+  const google = useGoogle();
+  const [event, setEvent] = React.useState<GoogleEvent | null>(null);
 
   const dateStr = format(currentDate, 'yyyy-MM-dd');
   const dayName = format(currentDate, 'EEEE, d MMMM yyyy', { locale: ru });
@@ -20,6 +25,9 @@ export const DayView: React.FC<DayViewProps> = ({ onSelectSlot, onEditTask }) =>
   const dayTasks = tasks.filter(
     (t) => t.type === 'calendar' && t.date === dateStr && t.status !== 'done'
   );
+
+  const events = google.on(dateStr);
+  const outside = events.filter((e) => !inGrid(e));
 
   const dayHolidays = holidays.filter(
     (h) => h.date === dateStr || h.date === format(currentDate, 'MM-dd')
@@ -33,34 +41,34 @@ export const DayView: React.FC<DayViewProps> = ({ onSelectSlot, onEditTask }) =>
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-white dark:bg-[#191c1d] overflow-y-auto select-none">
+    <div className="flex-1 flex flex-col bg-white dark:bg-page overflow-y-auto select-none">
       {/* Day Navigation Bar */}
-      <div className="flex items-center justify-between px-8 py-4 border-b border-[#e1e3e4] dark:border-[#2e3132] bg-[#f8f9fa] dark:bg-[#191c1d]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 md:px-8 py-4 border-b border-line dark:border-line bg-mist dark:bg-page">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setCurrentDate(subDays(currentDate, 1))}
-            className="p-1.5 rounded-full hover:bg-[#e1e3e4] dark:hover:bg-[#2e3132] text-[#747687]"
+            className="p-1.5 rounded-full hover:bg-line dark:hover:bg-mist text-mut"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <h3 className="font-semibold text-lg text-[#191c1d] dark:text-[#f0f1f2] capitalize">
+          <h3 className="font-semibold text-lg text-ink dark:text-ink capitalize">
             {dayName}
           </h3>
           <button
             onClick={() => setCurrentDate(addDays(currentDate, 1))}
-            className="p-1.5 rounded-full hover:bg-[#e1e3e4] dark:hover:bg-[#2e3132] text-[#747687]"
+            className="p-1.5 rounded-full hover:bg-line dark:hover:bg-mist text-mut"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
           {isToday(currentDate) && (
-            <span className="px-2 py-0.5 text-xs bg-[#1a3fe6]/10 text-[#1a3fe6] dark:text-[#bbc3ff] rounded font-medium">
+            <span className="px-2 py-0.5 text-xs bg-blue-600/10 text-brand dark:text-brand rounded font-medium">
               Сегодня
             </span>
           )}
         </div>
 
         {/* Holiday / Birthday banners */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {dayHolidays.map((h) => (
             <span key={h.id} className="text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 px-2 py-1 rounded">
               🎉 {h.title}
@@ -75,23 +83,27 @@ export const DayView: React.FC<DayViewProps> = ({ onSelectSlot, onEditTask }) =>
       </div>
 
       {/* Hourly Timeline */}
-      <div className="p-8 space-y-3">
+      <div className="p-4 md:p-8 space-y-3">
+        {outside.length > 0 && <div className="flex flex-col gap-2 pl-20">{outside.map((e) => <EventChip key={e.id} event={e} onOpen={setEvent} className="min-h-11 px-3 text-[15px]" />)}</div>}
         {hours.map((h) => {
           const hourStr = `${h.toString().padStart(2, '0')}:00`;
           const slotTasks = dayTasks.filter((t) => t.startTime && t.startTime.startsWith(h.toString().padStart(2, '0')));
 
+          const slotEvents = events.filter((e) => inGrid(e) && Number(e.start!.slice(0, 2)) === h);
+
           return (
             <div key={h} className="flex items-start gap-4 group">
-              <div className="w-16 text-right text-xs font-semibold text-[#747687] pt-2">
+              <div className="w-16 shrink-0 text-right text-xs font-semibold text-mut pt-2">
                 {hourStr}
               </div>
 
               <div
                 onClick={() => onSelectSlot(dateStr, hourStr)}
-                className="flex-1 min-h-[56px] p-3 rounded-xl border border-[#e1e3e4] dark:border-[#2e3132] bg-[#f8f9fa] dark:bg-[#191c1d] hover:bg-[#1a3fe6]/5 hover:border-[#1a3fe6]/40 cursor-pointer transition-all flex flex-col justify-center gap-2"
+                className="flex-1 min-w-0 min-h-[56px] p-3 rounded-xl border border-line dark:border-line bg-mist dark:bg-page hover:bg-blue-700/5 hover:border-brand/40 cursor-pointer transition-all flex flex-col justify-center gap-2"
               >
-                {slotTasks.length === 0 ? (
-                  <div className="flex items-center gap-2 text-xs text-[#747687] opacity-0 group-hover:opacity-100 transition-opacity">
+                {slotEvents.map((e) => <EventChip key={e.id} event={e} onOpen={setEvent} className="min-h-11 px-3 text-[15px]" />)}
+                {slotTasks.length === 0 ? slotEvents.length === 0 && (
+                  <div className="flex items-center gap-2 text-xs text-mut opacity-0 group-hover:opacity-100 transition-opacity">
                     <Plus className="w-3.5 h-3.5" />
                     <span>Добавить задачу на {hourStr}</span>
                   </div>
@@ -104,18 +116,18 @@ export const DayView: React.FC<DayViewProps> = ({ onSelectSlot, onEditTask }) =>
                           e.stopPropagation();
                           onEditTask(task);
                         }}
-                        className="p-3 rounded-lg border-l-4 bg-white dark:bg-[#2e3132] shadow-xs flex items-center justify-between"
+                        className="p-3 rounded-lg border-l-4 bg-white dark:bg-mist shadow-xs flex items-center justify-between"
                         style={{ borderLeftColor: getGoalColor(task.goalId) }}
                       >
                         <div>
-                          <p className="font-semibold text-sm text-[#191c1d] dark:text-[#f0f1f2]">
+                          <p className="font-semibold text-sm text-ink dark:text-ink">
                             {task.title}
                           </p>
-                          <p className="text-xs text-[#747687] mt-0.5">
+                          <p className="text-xs text-mut mt-0.5">
                             {task.startTime} — {task.endTime || '11:00'} {task.note ? `• ${task.note}` : ''}
                           </p>
                         </div>
-                        <span className="text-xs text-[#1a3fe6] dark:text-[#bbc3ff] font-medium">
+                        <span className="text-xs text-brand dark:text-brand font-medium">
                           Редактировать
                         </span>
                       </div>
@@ -127,6 +139,7 @@ export const DayView: React.FC<DayViewProps> = ({ onSelectSlot, onEditTask }) =>
           );
         })}
       </div>
+      {event && <EventSheet event={event} onClose={() => setEvent(null)} />}
     </div>
   );
 };

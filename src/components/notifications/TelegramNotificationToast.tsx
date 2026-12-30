@@ -8,11 +8,11 @@ export const TelegramNotificationToast: React.FC = () => {
   if (activeTelegramToasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 space-y-3 max-w-sm w-full select-none">
+    <div className="fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:left-auto md:right-6 md:bottom-6 md:w-96 z-50 space-y-3 select-none">
       {activeTelegramToasts.map((toast) => (
         <div
           key={toast.id}
-          className="bg-[#2b5278] text-white p-4 rounded-2xl shadow-2xl border border-sky-400/30 space-y-2.5 animate-in slide-in-from-bottom duration-200"
+          className="bg-blue-600 text-white p-4 rounded-2xl shadow-2xl border border-sky-400/30 space-y-2.5 animate-in slide-in-from-bottom duration-200"
         >
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">

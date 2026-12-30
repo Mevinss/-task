@@ -135,28 +135,28 @@ export const GoalsHabitsView: React.FC = () => {
   ).length;
 
   return (
-    <div className="flex-1 flex flex-col bg-[#F8F9FA] dark:bg-[#191c1d] overflow-y-auto p-6 md:p-8 select-none space-y-8">
+    <div className="flex-1 flex flex-col bg-mist dark:bg-page overflow-y-auto p-6 md:p-8 select-none space-y-8">
       {/* Top Controls Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-gray-200 dark:border-gray-800">
         <div>
-          <span className="text-[11px] font-bold text-[#3E5CFF] dark:text-blue-400 uppercase tracking-widest bg-blue-50 dark:bg-blue-950/60 px-3 py-1 rounded-full border border-blue-100 dark:border-blue-900/50">
+          <span className="text-[11px] font-bold text-brand dark:text-blue-400 uppercase tracking-widest bg-blue-50 dark:bg-blue-950/60 px-3 py-1 rounded-full border border-blue-100 dark:border-blue-900/50">
             ПРОДУКТИВНОСТЬ И ТРЕКИНГ
           </span>
-          <h2 className="font-bold text-2xl text-[#111827] dark:text-[#f0f1f2] tracking-tight mt-1">
+          <h2 className="font-bold text-2xl text-ink dark:text-ink tracking-tight mt-1">
             Цели и Привычки
           </h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           {/* Time View Tab Switcher */}
-          <div className="flex bg-gray-200/60 dark:bg-[#2e3132] p-1 rounded-xl text-xs font-semibold text-gray-600 dark:text-gray-300">
+          <div className="flex bg-gray-200/60 dark:bg-mist p-1 rounded-xl text-xs font-semibold text-gray-600 dark:text-gray-300">
             {(['day', 'week', 'month'] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => setTimeTab(tab)}
                 className={`px-3 py-1.5 rounded-lg transition-all ${
                   timeTab === tab
-                    ? 'bg-[#3E5CFF] text-white shadow-sm font-bold'
+                    ? 'bg-blue-600 text-white shadow-sm font-bold'
                     : 'hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
@@ -173,13 +173,13 @@ export const GoalsHabitsView: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Поиск привычек..."
-              className="pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-[#2e3132] border border-gray-200 dark:border-gray-700 text-[#111827] dark:text-[#f0f1f2] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3E5CFF]"
+              className="pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-mist border border-gray-200 dark:border-gray-700 text-ink dark:text-ink rounded-xl focus:outline-none focus:ring-2 focus:ring-brand"
             />
           </div>
 
           <button
             onClick={() => setIsAddingGoal(true)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[#3E5CFF] hover:bg-blue-600 text-white text-xs font-semibold rounded-xl transition-all shadow-sm"
+            className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-600 text-white text-xs font-semibold rounded-xl transition-all shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>+ Новая цель</span>
@@ -190,13 +190,13 @@ export const GoalsHabitsView: React.FC = () => {
       {/* Section 1: Active Goals */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-bold text-base text-[#111827] dark:text-[#f0f1f2] flex items-center gap-2">
+          <h3 className="font-bold text-base text-ink dark:text-ink flex items-center gap-2">
             <Target className="w-4 h-4 text-[#047480]" />
             <span>Активные цели</span>
           </h3>
           <button
             onClick={() => setIsAddingGoal(!isAddingGoal)}
-            className="text-xs font-semibold text-[#3E5CFF] dark:text-blue-400 hover:underline"
+            className="text-xs font-semibold text-brand dark:text-blue-400 hover:underline"
           >
             + Добавить цель
           </button>
@@ -206,9 +206,9 @@ export const GoalsHabitsView: React.FC = () => {
         {isAddingGoal && (
           <form
             onSubmit={handleCreateGoal}
-            className="p-5 bg-white dark:bg-[#2e3132] rounded-2xl border border-[#3E5CFF] shadow-sm space-y-4"
+            className="p-5 bg-white dark:bg-mist rounded-2xl border border-brand shadow-sm space-y-4"
           >
-            <h4 className="font-bold text-xs text-[#111827] dark:text-[#f0f1f2]">
+            <h4 className="font-bold text-xs text-ink dark:text-ink">
               Создание новой стратегической цели
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -217,14 +217,14 @@ export const GoalsHabitsView: React.FC = () => {
                 value={newGoalTitle}
                 onChange={(e) => setNewGoalTitle(e.target.value)}
                 placeholder="Название цели (например, 'Изучение испанского')"
-                className="bg-[#F8F9FA] dark:bg-[#191c1d] px-3.5 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 text-[#111827] dark:text-[#f0f1f2] focus:outline-none focus:ring-1 focus:ring-[#3E5CFF]"
+                className="bg-mist dark:bg-page px-3.5 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 text-ink dark:text-ink focus:outline-none focus:ring-1 focus:ring-brand"
               />
               <input
                 type="text"
                 value={newGoalSub}
                 onChange={(e) => setNewGoalSub(e.target.value)}
                 placeholder="Ориентир (например, 'Уровень B1')"
-                className="bg-[#F8F9FA] dark:bg-[#191c1d] px-3.5 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 text-[#111827] dark:text-[#f0f1f2] focus:outline-none focus:ring-1 focus:ring-[#3E5CFF]"
+                className="bg-mist dark:bg-page px-3.5 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 text-ink dark:text-ink focus:outline-none focus:ring-1 focus:ring-brand"
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -237,7 +237,7 @@ export const GoalsHabitsView: React.FC = () => {
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 bg-[#3E5CFF] text-white text-xs font-semibold rounded-xl shadow-xs hover:bg-blue-600"
+                className="px-4 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded-xl shadow-xs hover:bg-blue-600"
               >
                 Сохранить цель
               </button>
@@ -249,16 +249,16 @@ export const GoalsHabitsView: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {goals.map((goal, idx) => {
             const progressVal = idx === 0 ? 64 : idx === 1 ? 25 : 82;
-            const barColor = idx === 1 ? 'bg-[#C14B00]' : 'bg-[#3E5CFF]';
+            const barColor = idx === 1 ? 'bg-[#C14B00]' : 'bg-blue-600';
 
             return (
               <div
                 key={goal.id}
-                className="bg-white dark:bg-[#2e3132] p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs hover:shadow-md transition-all space-y-4 relative group"
+                className="bg-white dark:bg-mist p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs hover:shadow-md transition-all space-y-4 relative group"
               >
                 <div className="flex items-start justify-between">
                   <div>
-                    <h4 className="font-bold text-sm text-[#111827] dark:text-[#f0f1f2]">
+                    <h4 className="font-bold text-sm text-ink dark:text-ink">
                       {goal.title}
                     </h4>
                     <p className="text-xs text-gray-400 mt-0.5">
@@ -277,7 +277,7 @@ export const GoalsHabitsView: React.FC = () => {
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
-                    <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-[#3E5CFF] transition-colors" />
+                    <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-brand transition-colors" />
                   </div>
                 </div>
 
@@ -305,7 +305,7 @@ export const GoalsHabitsView: React.FC = () => {
         {/* Habit Header & Action Controls */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="font-bold text-base text-[#111827] dark:text-[#f0f1f2]">
+            <h3 className="font-bold text-base text-ink dark:text-ink">
               Трекер и история привычек по таймлайну
             </h3>
             <p className="text-xs text-gray-400">
@@ -322,7 +322,7 @@ export const GoalsHabitsView: React.FC = () => {
               setHabitGoalId('');
               setIsAddingHabit(!isAddingHabit);
             }}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-[#3E5CFF] text-white hover:bg-blue-600 text-xs font-semibold rounded-xl shadow-xs transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white hover:bg-blue-600 text-xs font-semibold rounded-xl shadow-xs transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>+ Добавить привычку</span>
@@ -330,17 +330,17 @@ export const GoalsHabitsView: React.FC = () => {
         </div>
 
         {/* Timeline Navigator Bar */}
-        <div className="bg-white dark:bg-[#2e3132] p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-white dark:bg-mist p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setSelectedDate((prev) => subDays(prev, 7))}
-              className="p-1.5 hover:bg-gray-100 dark:hover:bg-[#191c1d] rounded-lg text-gray-600 dark:text-gray-300"
+              className="p-1.5 hover:bg-gray-100 dark:hover:bg-page rounded-lg text-gray-600 dark:text-gray-300"
               title="Предыдущая неделя"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-2 text-xs font-bold text-[#111827] dark:text-[#f0f1f2]">
-              <CalendarIcon className="w-4 h-4 text-[#3E5CFF]" />
+            <div className="flex items-center gap-2 text-xs font-bold text-ink dark:text-ink">
+              <CalendarIcon className="w-4 h-4 text-brand" />
               <span>
                 Таймлайн: {format(weekStart, 'd MMMM', { locale: ru })} —{' '}
                 {format(addDays(weekStart, 6), 'd MMMM yyyy', { locale: ru })}
@@ -348,7 +348,7 @@ export const GoalsHabitsView: React.FC = () => {
             </div>
             <button
               onClick={() => setSelectedDate((prev) => addDays(prev, 7))}
-              className="p-1.5 hover:bg-gray-100 dark:hover:bg-[#191c1d] rounded-lg text-gray-600 dark:text-gray-300"
+              className="p-1.5 hover:bg-gray-100 dark:hover:bg-page rounded-lg text-gray-600 dark:text-gray-300"
               title="Следующая неделя"
             >
               <ChevronRight className="w-4 h-4" />
@@ -358,7 +358,7 @@ export const GoalsHabitsView: React.FC = () => {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setSelectedDate(new Date())}
-              className="px-3 py-1 text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-[#3E5CFF] dark:text-blue-300 rounded-lg border border-blue-200 dark:border-blue-800 hover:bg-blue-100"
+              className="px-3 py-1 text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-brand dark:text-blue-300 rounded-lg border border-blue-200 dark:border-blue-800 hover:bg-blue-100"
             >
               Сегодня
             </button>
@@ -368,7 +368,7 @@ export const GoalsHabitsView: React.FC = () => {
               onChange={(e) => {
                 if (e.target.value) setSelectedDate(parseISO(e.target.value));
               }}
-              className="bg-[#F8F9FA] dark:bg-[#191c1d] text-xs font-semibold text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg px-2.5 py-1 focus:outline-none"
+              className="bg-mist dark:bg-page text-xs font-semibold text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg px-2.5 py-1 focus:outline-none"
             />
           </div>
         </div>
@@ -377,10 +377,10 @@ export const GoalsHabitsView: React.FC = () => {
         {(isAddingHabit || editingHabit) && (
           <form
             onSubmit={handleSaveHabit}
-            className="p-5 bg-white dark:bg-[#2e3132] rounded-2xl border-2 border-[#3E5CFF] shadow-md space-y-4"
+            className="p-5 bg-white dark:bg-mist rounded-2xl border-2 border-brand shadow-md space-y-4"
           >
             <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-3">
-              <h4 className="font-bold text-sm text-[#111827] dark:text-[#f0f1f2]">
+              <h4 className="font-bold text-sm text-ink dark:text-ink">
                 {editingHabit ? 'Редактировать привычку' : 'Новая привычка'}
               </h4>
               <button
@@ -405,7 +405,7 @@ export const GoalsHabitsView: React.FC = () => {
                   value={habitTitle}
                   onChange={(e) => setHabitTitle(e.target.value)}
                   placeholder="Например, 'Утренняя медитация 15 минут'"
-                  className="w-full bg-[#F8F9FA] dark:bg-[#191c1d] px-3.5 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 text-[#111827] dark:text-[#f0f1f2] focus:outline-none focus:ring-1 focus:ring-[#3E5CFF]"
+                  className="w-full bg-mist dark:bg-page px-3.5 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 text-ink dark:text-ink focus:outline-none focus:ring-1 focus:ring-brand"
                 />
               </div>
 
@@ -416,7 +416,7 @@ export const GoalsHabitsView: React.FC = () => {
                   onChange={(e) =>
                     setHabitFrequency(e.target.value as 'daily' | '3x_week' | 'weekly')
                   }
-                  className="w-full bg-[#F8F9FA] dark:bg-[#191c1d] px-3.5 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 text-[#111827] dark:text-[#f0f1f2] focus:outline-none"
+                  className="w-full bg-mist dark:bg-page px-3.5 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 text-ink dark:text-ink focus:outline-none"
                 >
                   <option value="daily">Ежедневно</option>
                   <option value="3x_week">3 раза в неделю</option>
@@ -429,7 +429,7 @@ export const GoalsHabitsView: React.FC = () => {
                 <select
                   value={habitGoalId}
                   onChange={(e) => setHabitGoalId(e.target.value)}
-                  className="w-full bg-[#F8F9FA] dark:bg-[#191c1d] px-3.5 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 text-[#111827] dark:text-[#f0f1f2] focus:outline-none"
+                  className="w-full bg-mist dark:bg-page px-3.5 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 text-ink dark:text-ink focus:outline-none"
                 >
                   <option value="">Без привязки к цели</option>
                   {goals.map((g) => (
@@ -472,7 +472,7 @@ export const GoalsHabitsView: React.FC = () => {
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 bg-[#3E5CFF] text-white text-xs font-semibold rounded-xl shadow-xs hover:bg-blue-600"
+                className="px-5 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl shadow-xs hover:bg-blue-600"
               >
                 {editingHabit ? 'Сохранить изменения' : 'Создать привычку'}
               </button>
@@ -481,9 +481,9 @@ export const GoalsHabitsView: React.FC = () => {
         )}
 
         {/* Habits Timeline Matrix Table */}
-        <div className="bg-white dark:bg-[#2e3132] rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs overflow-hidden">
+        <div className="bg-white dark:bg-mist rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs overflow-x-auto">
           {/* Header Row */}
-          <div className="grid grid-cols-[1.8fr_repeat(7,48px)_1.5fr] border-b border-gray-200 dark:border-gray-700/60 p-4 font-bold text-[10px] text-gray-400 uppercase tracking-wider items-center">
+          <div className="min-w-[720px] grid grid-cols-[1.8fr_repeat(7,48px)_1.5fr] border-b border-gray-200 dark:border-gray-700/60 p-4 font-bold text-[10px] text-gray-400 uppercase tracking-wider items-center">
             <div>ПРИВЫЧКА / ДЕЙСТВИЯ</div>
             {weekDays.map((d) => {
               const isToday = isSameDay(d, new Date());
@@ -495,10 +495,10 @@ export const GoalsHabitsView: React.FC = () => {
                   onClick={() => setSelectedDate(d)}
                   className={`text-center cursor-pointer py-1 rounded-lg transition-colors ${
                     isSelected
-                      ? 'bg-blue-50 dark:bg-blue-950/80 text-[#3E5CFF] dark:text-blue-300 font-extrabold'
+                      ? 'bg-blue-50 dark:bg-blue-950/80 text-brand dark:text-blue-300 font-extrabold'
                       : isToday
-                      ? 'text-[#3E5CFF]'
-                      : 'hover:bg-gray-100 dark:hover:bg-[#191c1d]'
+                      ? 'text-brand'
+                      : 'hover:bg-gray-100 dark:hover:bg-page'
                   }`}
                 >
                   <div>{format(d, 'EEE', { locale: ru }).toUpperCase()}</div>
@@ -523,7 +523,7 @@ export const GoalsHabitsView: React.FC = () => {
                 return (
                   <div
                     key={habit.id}
-                    className="grid grid-cols-[1.8fr_repeat(7,48px)_1.5fr] items-center p-4 hover:bg-gray-50/50 dark:hover:bg-[#191c1d]/40 transition-colors group"
+                    className="min-w-[720px] grid grid-cols-[1.8fr_repeat(7,48px)_1.5fr] items-center p-4 hover:bg-gray-50/50 dark:hover:bg-page/40 transition-colors group"
                   >
                     {/* Habit title & actions */}
                     <div className="pr-4 flex items-center justify-between">
@@ -533,7 +533,7 @@ export const GoalsHabitsView: React.FC = () => {
                             className="w-2.5 h-2.5 rounded-full"
                             style={{ backgroundColor: habit.color || '#3E5CFF' }}
                           />
-                          <p className="font-bold text-xs text-[#111827] dark:text-[#f0f1f2]">
+                          <p className="font-bold text-xs text-ink dark:text-ink">
                             {habit.title}
                           </p>
                         </div>
@@ -549,7 +549,7 @@ export const GoalsHabitsView: React.FC = () => {
                       <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 transition-opacity">
                         <button
                           onClick={() => openEditHabitModal(habit)}
-                          className="p-1 text-gray-400 hover:text-[#3E5CFF] hover:bg-blue-50 rounded"
+                          className="p-1 text-gray-400 hover:text-brand hover:bg-blue-50 rounded"
                           title="Редактировать привычку"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -578,8 +578,8 @@ export const GoalsHabitsView: React.FC = () => {
                             onClick={() => toggleHabitLog(habit.id, dateStr)}
                             className={`w-7 h-7 rounded-full border flex items-center justify-center transition-all ${
                               isDone
-                                ? 'bg-[#3E5CFF] text-white border-[#3E5CFF] shadow-xs scale-105'
-                                : 'bg-gray-50 dark:bg-[#191c1d] border-gray-200 dark:border-gray-700 text-transparent hover:border-[#3E5CFF]'
+                                ? 'bg-blue-600 text-white border-brand shadow-xs scale-105'
+                                : 'bg-gray-50 dark:bg-page border-gray-200 dark:border-gray-700 text-transparent hover:border-brand'
                             }`}
                             title={`Отметить за ${format(d, 'dd.MM.yyyy')}`}
                           >
@@ -591,7 +591,7 @@ export const GoalsHabitsView: React.FC = () => {
 
                     {/* Performance */}
                     <div className="text-right space-y-0.5">
-                      <p className="text-xs font-bold text-[#3E5CFF] dark:text-blue-400 flex items-center justify-end gap-1">
+                      <p className="text-xs font-bold text-brand dark:text-blue-400 flex items-center justify-end gap-1">
                         <Flame className="w-3.5 h-3.5 text-[#C14B00]" />
                         <span>Стрик: {streak} дн.</span>
                       </p>
@@ -610,21 +610,21 @@ export const GoalsHabitsView: React.FC = () => {
       {/* Section 3: Bottom Stat Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-4">
         {/* Card 1: TOTAL HABITS */}
-        <div className="bg-white dark:bg-[#2e3132] p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-1">
+        <div className="bg-white dark:bg-mist p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-1">
           <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
             ВСЕГО ПРИВЫЧЕК
           </span>
-          <p className="text-3xl font-extrabold text-[#111827] dark:text-[#f0f1f2]">
+          <p className="text-3xl font-extrabold text-ink dark:text-ink">
             {totalHabitsCount < 10 ? `0${totalHabitsCount}` : totalHabitsCount}
           </p>
         </div>
 
         {/* Card 2: COMPLETED ON SELECTED DATE */}
-        <div className="bg-white dark:bg-[#2e3132] p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-1">
+        <div className="bg-white dark:bg-mist p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-1">
           <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
             ВЫПОЛНЕНО ({format(selectedDate, 'd MMM', { locale: ru })})
           </span>
-          <p className="text-3xl font-extrabold text-[#111827] dark:text-[#f0f1f2]">
+          <p className="text-3xl font-extrabold text-ink dark:text-ink">
             {completedOnSelectedDateCount < 10
               ? `0${completedOnSelectedDateCount}`
               : completedOnSelectedDateCount}
@@ -633,13 +633,13 @@ export const GoalsHabitsView: React.FC = () => {
         </div>
 
         {/* Card 3: WEEKLY PERFORMANCE */}
-        <div className="bg-white dark:bg-[#2e3132] p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs flex items-center justify-between">
+        <div className="bg-white dark:bg-mist p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs flex items-center justify-between">
           <div className="space-y-1">
             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
               ПРОДУКТИВНОСТЬ ЗА НЕДЕЛЮ
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-[#111827] dark:text-[#f0f1f2]">
+              <span className="text-3xl font-extrabold text-ink dark:text-ink">
                 82%
               </span>
               <span className="text-xs font-bold text-emerald-500">+4% за неделю</span>
@@ -650,8 +650,8 @@ export const GoalsHabitsView: React.FC = () => {
             <div className="w-1.5 bg-blue-200 dark:bg-blue-900 rounded-t h-4" />
             <div className="w-1.5 bg-blue-300 dark:bg-blue-800 rounded-t h-5" />
             <div className="w-1.5 bg-blue-400 dark:bg-blue-700 rounded-t h-3" />
-            <div className="w-1.5 bg-[#3E5CFF] dark:bg-blue-600 rounded-t h-7" />
-            <div className="w-1.5 bg-[#3E5CFF] dark:bg-blue-500 rounded-t h-8" />
+            <div className="w-1.5 bg-blue-600 dark:bg-blue-600 rounded-t h-7" />
+            <div className="w-1.5 bg-blue-600 dark:bg-blue-500 rounded-t h-8" />
           </div>
         </div>
       </div>
