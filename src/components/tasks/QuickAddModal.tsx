@@ -8,7 +8,7 @@ interface QuickAddModalProps {
 }
 
 export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose }) => {
-  const { addTask, parseQuickInput, triggerSimulatedTelegramNotification } = usePlanner();
+  const { addTask, parseQuickInput, notify } = usePlanner();
 
   const [inputVal, setInputVal] = useState('');
   const [mode, setMode] = useState<'quick' | 'calendar'>('quick');
@@ -36,10 +36,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose })
       source: 'native',
     });
 
-    triggerSimulatedTelegramNotification(
-      'Задача создана',
-      `"${parsed.title}" добавлена как ${finalType === 'calendar' ? 'календарная задача' : 'быстрое напоминание'}`
-    );
+    notify(`Добавлено: ${parsed.title}`);
 
     setInputVal('');
     onClose();

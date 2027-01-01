@@ -8,7 +8,7 @@ import type { FinanceState, Operation } from './types';
 const KEY = 'zenith_planner_app_state_v1_finance';
 
 export type Page =
-  | { name: 'overview' | 'categories' | 'insights' | 'savings' | 'subscriptions' | 'statement' }
+  | { name: 'overview' | 'categories' | 'insights' | 'savings' | 'subscriptions' | 'statement' | 'applePay' | 'chat' }
   | { name: 'operations'; filter: OperationFilter };
 
 export type OperationDraft = Partial<Operation>;

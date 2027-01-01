@@ -1,3 +1,4 @@
+import { tasksOn } from '../../day/repeat';
 import React from 'react';
 import { usePlanner } from '../../context/PlannerContext';
 import { Task, Holiday, Contact } from '../../types';
@@ -160,8 +161,8 @@ export const WeekView: React.FC<WeekViewProps> = ({ onSelectSlot, onEditTask }) 
         <div className="col-span-7 grid grid-cols-7 relative">
           {weekDays.map((day) => {
             const dateStr = format(day, 'yyyy-MM-dd');
-            const dayTasks = tasks.filter(
-              (t) => t.type === 'calendar' && t.date === dateStr && t.status !== 'done'
+            const dayTasks = tasksOn(tasks, dateStr).filter(
+              (t) => t.type === 'calendar' && t.status !== 'done'
             );
             const events = google.on(dateStr).filter(inGrid);
             const place = lanes([...events.map((e) => ({ id: e.id, start: e.start!, end: e.end })), ...dayTasks.map((t) => ({ id: t.id, start: t.startTime || '07:00', end: t.endTime }))]);

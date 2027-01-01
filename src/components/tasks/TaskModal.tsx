@@ -1,7 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { X, Calendar as CalendarIcon, Clock, Target, Trash2, CheckCircle2, ArrowRight } from 'lucide-react';
 import { usePlanner } from '../../context/PlannerContext';
+import { getISODay, parseISO } from 'date-fns';
+import { firstDay, ruleOf } from '../../day/repeat';
+import { dateLabel, dayKey } from '../../finance/calc';
 import { Task, TaskType, RepeatRule } from '../../types';
+
+/** «days» есть только в этом окне: в записи это weekly со списком дней. */
+type Repeat = RepeatRule | 'days';
+const WEEK = [['пн', 'Понедельник'], ['вт', 'Вторник'], ['ср', 'Среда'], ['чт', 'Четверг'], ['пт', 'Пятница'], ['сб', 'Суббота'], ['вс', 'Воскресенье']];
 
 interface TaskModalProps {
   task: Task | null;
@@ -20,7 +27,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   presetTime,
   presetType,
 }) => {
-  const { goals, addTask, updateTask, deleteTask, toggleTaskDone, rescheduleTaskTomorrow, convertQuickToCalendar } = usePlanner();
+  const { tasks, goals, addTask, updateTask, deleteTask, toggleTaskDone, rescheduleTaskTomorrow, convertQuickToCalendar } = usePlanner();
 
   const [title, setTitle] = useState('');
   const [type, setType] = useState<TaskType>('calendar');
@@ -28,25 +35,35 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const [startTime, setStartTime] = useState<string>('10:00');
   const [endTime, setEndTime] = useState<string>('11:00');
   const [reminderTime, setReminderTime] = useState<string>('18:00');
-  const [repeatRule, setRepeatRule] = useState<RepeatRule>('none');
+  const [repeatRule, setRepeatRule] = useState<Repeat>('none');
+  const [days, setDays] = useState<number[]>([]);
+  const [noDays, setNoDays] = useState(false);
   const [goalId, setGoalId] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  const [ask, setAsk] = useState<'save' | 'delete' | null>(null);
+  const rule = task ? ruleOf(tasks, task.id) : null;
+
+  const savedDays = (rule ?? task)?.repeatDays ?? [];
+  const savedRepeat: Repeat = savedDays.length ? 'days' : (rule ?? task)?.repeatRule ?? 'none';
 
   useEffect(() => {
+    setAsk(null);
+    setNoDays(false);
+    setDays(savedDays);
     if (task) {
       setTitle(task.title);
       setType(task.type);
-      setDate(task.date || new Date().toISOString().split('T')[0]);
+      setDate(task.date || dayKey(new Date()));
       setStartTime(task.startTime || '10:00');
       setEndTime(task.endTime || '11:00');
       setReminderTime(task.reminderAt ? task.reminderAt.split(' ')[1] || '18:00' : '18:00');
-      setRepeatRule(task.repeatRule);
+      setRepeatRule(savedRepeat);
       setGoalId(task.goalId);
       setNote(task.note);
     } else {
       setTitle('');
       setType(presetType || 'calendar');
-      setDate(presetDate || new Date().toISOString().split('T')[0]);
+      setDate(presetDate || dayKey(new Date()));
       setStartTime(presetTime || '10:00');
       if (presetTime) {
         const [h] = presetTime.split(':');
@@ -67,8 +84,17 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
+    if (type !== 'unassigned' && repeatRule === 'days' && !days.length) return setNoDays(true);
+    // Другое повторение относится к следующим дням, поэтому спрашивать не о чем.
+    if (rule && type !== 'unassigned' && repeatRule === savedRepeat && (repeatRule !== 'days' || days.join() === savedDays.join())) return setAsk('save');
+    save(Boolean(rule) && type !== 'unassigned');
+  };
 
+  const save = (next: boolean) => {
     const reminderAtValue = type === 'quick' && date ? `${date} ${reminderTime}` : null;
+
+    const repeat: Repeat = type === 'unassigned' || !date || (rule && !next) ? 'none' : repeatRule;
+    const repeatFields = { repeatRule: repeat === 'days' ? 'weekly' as const : repeat, repeatDays: repeat === 'days' ? days : undefined };
 
     if (task) {
       updateTask(task.id, {
@@ -78,10 +104,10 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         startTime: type === 'calendar' ? startTime : null,
         endTime: type === 'calendar' ? endTime : null,
         reminderAt: reminderAtValue,
-        repeatRule,
+        ...repeatFields,
         goalId,
         note,
-      });
+      }, next);
     } else {
       addTask({
         title,
@@ -90,7 +116,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         startTime: type === 'calendar' ? startTime : null,
         endTime: type === 'calendar' ? endTime : null,
         reminderAt: reminderAtValue,
-        repeatRule,
+        ...repeatFields,
         goalId,
         note,
         status: 'todo',
@@ -100,16 +126,16 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     onClose();
   };
 
-  const handleDelete = () => {
+  const handleDelete = (next: boolean) => {
     if (task) {
-      deleteTask(task.id);
+      deleteTask(task.id, next);
       onClose();
     }
   };
 
   const handleConvertToCalendar = () => {
     if (task) {
-      convertQuickToCalendar(task.id, date || new Date().toISOString().split('T')[0], startTime, endTime);
+      convertQuickToCalendar(task.id, date || dayKey(new Date()), startTime, endTime);
       setType('calendar');
     }
   };
@@ -248,21 +274,48 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             )}
 
             {/* Repeat rule */}
-            <div>
+            {type !== 'unassigned' && <div>
               <label className="block text-xs font-semibold text-mut mb-1">
                 ПОВТОРЕНИЕ
               </label>
               <select
                 value={repeatRule}
-                onChange={(e) => setRepeatRule(e.target.value as RepeatRule)}
+                onChange={(e) => {
+                  const value = e.target.value as Repeat;
+                  setRepeatRule(value);
+                  setNoDays(false);
+                  if (value === 'days' && !days.length && date) setDays([getISODay(parseISO(date))]);
+                }}
                 className="w-full bg-mist dark:bg-mist text-ink dark:text-ink px-3 py-2 text-xs rounded-lg border border-line/50 focus:outline-none"
               >
                 <option value="none">Без повторения</option>
-                <option value="daily">Ежедневно</option>
-                <option value="weekly">По дням недели</option>
-                <option value="monthly">Ежемесячно</option>
+                <option value="daily">Каждый день</option>
+                <option value="weekly">Каждую неделю в этот день</option>
+                <option value="days">По дням недели</option>
+                <option value="monthly">Каждый месяц в это число</option>
               </select>
-            </div>
+              {repeatRule === 'days' && <>
+                <div role="group" aria-label="Дни недели" className="mt-2 grid grid-cols-7 gap-1.5">
+                  {WEEK.map(([short, full], i) => {
+                    const on = days.includes(i + 1);
+                    return (
+                      <button
+                        key={short}
+                        type="button"
+                        aria-label={full}
+                        aria-pressed={on}
+                        onClick={() => { setDays(on ? days.filter((d) => d !== i + 1) : [...days, i + 1].sort()); setNoDays(false); }}
+                        className={`min-h-11 rounded-lg border text-sm font-semibold ${on ? 'bg-blue-600 text-white border-brand' : 'bg-mist text-mut border-line'}`}
+                      >
+                        {short}
+                      </button>
+                    );
+                  })}
+                </div>
+                {noDays && !days.length && <p role="alert" className="mt-2 text-sm text-rose-600">Выбери хотя бы один день недели.</p>}
+                {days.length > 0 && date && firstDay(date, days) !== date && <p role="status" className="mt-2 text-sm text-mut">Первый раз: {dateLabel(firstDay(date, days))}</p>}
+              </>}
+            </div>}
 
             {/* Goal binding */}
             <div>
@@ -309,14 +362,24 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               </button>
             )}
 
-            <div className="pt-4 flex gap-3">
+            {ask ? (
+              <div role="group" aria-label={ask === 'save' ? 'Что изменить' : 'Что удалить'} className="pt-4 flex flex-col gap-2">
+                <p role="status" className="text-sm font-semibold">{ask === 'save' ? 'Дело повторяется. Что изменить?' : 'Дело повторяется. Что удалить?'}</p>
+                {[false, true].map((next) => (
+                  <button key={String(next)} type="button" autoFocus={!next} onClick={() => (ask === 'save' ? save(next) : handleDelete(next))} className="min-h-11 rounded-lg bg-mist text-ink text-sm font-semibold">
+                    {next ? 'Это и все следующие' : `Только ${dateLabel(task!.date!)}`}
+                  </button>
+                ))}
+                <button type="button" onClick={() => setAsk(null)} className="min-h-11 text-sm text-mut">Отмена</button>
+              </div>
+            ) : <div className="pt-4 flex gap-3">
               <button
                 type="submit"
                 className="flex-1 bg-blue-600 text-white py-2.5 rounded-lg text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm"
               >
                 {task ? 'Сохранить изменения' : 'Создать задачу'}
               </button>
-            </div>
+            </div>}
           </form>
         </div>
 
@@ -346,7 +409,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             </button>
 
             <button
-              onClick={handleDelete}
+              onClick={() => (rule ? setAsk('delete') : handleDelete(false))}
               className="text-xs font-semibold text-rose-600 flex items-center gap-1 hover:underline"
             >
               <Trash2 className="w-4 h-4" />

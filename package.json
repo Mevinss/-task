@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/finance/finance.test.ts src/sync/sync.test.ts src/day/day.test.ts src/bank/bank.test.ts src/google/google.test.ts",
+    "test": "tsx --test src/finance/finance.test.ts src/sync/sync.test.ts src/day/day.test.ts src/day/repeat.test.ts src/bank/bank.test.ts src/google/google.test.ts src/wallet/wallet.test.ts src/chat/chat.test.ts src/telegram/telegram.test.ts src/components/stats/stats.test.ts",
     "server": "node server/server.js"
   },
   "dependencies": {

@@ -1,3 +1,4 @@
+import { tasksOn } from './repeat';
 import React, { useState } from 'react';
 import { CloudSun, MapPin, Plus, RefreshCw } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
@@ -46,7 +47,7 @@ const TodayTasks: React.FC<{ onEditTask: (t: Task) => void; onAdd: () => void }>
   const events = google.on(today);
   const whole = events.filter((e) => !e.start);
   // Дела без времени идут в конце, события на весь день показаны отдельной строкой сверху.
-  const list = [...events.filter((e) => e.start).map((e) => ({ start: e.start, title: e.title, event: e, task: null })), ...tasks.filter((t) => t.date === today).map((t) => ({ start: t.startTime ?? '99', title: t.title, event: null, task: t }))].sort(byTime);
+  const list = [...events.filter((e) => e.start).map((e) => ({ start: e.start, title: e.title, event: e, task: null })), ...tasksOn(tasks, today).map((t) => ({ start: t.startTime ?? '99', title: t.title, event: null, task: t }))].sort(byTime);
   const row = 'flex-1 min-w-0 min-h-12 px-4 py-2.5 rounded-2xl text-left';
   const eventButton = (e: GoogleEvent) => <button type="button" onClick={() => setEvent(e)} className={`${row} border border-accent bg-accent/15`}><span className="block font-semibold">{e.title}</span><span className="block text-[13px] text-mut">{timeText(e)}, Google Календарь</span></button>;
   return (

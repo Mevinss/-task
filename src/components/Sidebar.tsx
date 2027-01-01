@@ -34,7 +34,7 @@ export const Sidebar: React.FC = () => {
   const dark = settings.theme === 'dark';
   return (
     <aside className="hidden md:flex fixed left-0 top-0 h-full w-[228px] flex-col px-3.5 py-6 bg-page border-r border-line z-40 select-none overflow-y-auto">
-      <p className="px-3 pb-5 text-xl font-semibold tracking-tight">Планер</p>
+      <p className="px-3 pb-5 text-xl font-semibold tracking-tight">Noema</p>
       <nav aria-label="Разделы" className="flex flex-col gap-1">
         {ITEMS.map(({ id, label, icon: I }) => {
           const on = activeScreen === id;

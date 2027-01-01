@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import { dateLabel, money, monthOf, totalIncome, totalSpent, type OperationFilter } from './calc';
+import { byNewest, dateLabel, money, monthOf, needsCheck, totalIncome, totalSpent, type OperationFilter } from './calc';
 import { useFinance } from './store';
 import { AddIcon, Button, Icon, LinkButton, Screen, fieldClass } from './ui';
 import { monthTitle } from './Overview';
 import type { FinanceState, Operation } from './types';
 
-const VIA = { manual: '', apple_pay: 'Apple Pay', statement: 'выписка' };
+const VIA = { manual: '', apple_pay: 'Apple Pay', statement: 'выписка', telegram: 'Telegram' };
 
 export function describe(op: Operation, state: FinanceState) {
   const category = state.categories.find((c) => c.id === op.categoryId);
@@ -29,14 +29,12 @@ export const OperationRow: React.FC<{ op: Operation; withDate?: boolean }> = ({ 
     <li className="border-t border-line">
       <button type="button" onClick={() => openOperation(op)} className="w-full min-h-15 py-2 flex items-center gap-3.5 text-left">
         <Icon name={d.icon} />
-        <span className="flex-1 min-w-0"><span className="block truncate">{d.title}</span><span className="block truncate text-[13px] text-mut">{withDate ? `${dateLabel(op.date)}, ` : ''}{d.text}</span></span>
-        <strong className="font-semibold whitespace-nowrap">{d.amount}</strong>
+        <span className="flex-1 min-w-0"><span className="block truncate">{d.title}</span><span className="block truncate text-[13px] text-mut">{withDate ? `${dateLabel(op.date)}, ` : ''}{d.text}</span>{needsCheck(op) && <span className="block text-[13px] font-semibold text-accent-text">{op.amount ? 'выбери категорию' : 'впиши сумму'}</span>}</span>
+        <strong className="font-semibold whitespace-nowrap">{needsCheck(op) && !op.amount ? '? ₸' : d.amount}</strong>
       </button>
     </li>
   );
 };
-
-export const byNewest = (a: Operation, b: Operation) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 
 export const Operations: React.FC<{ filter: OperationFilter }> = ({ filter }) => {
   const { state, openOperation, go } = useFinance();
@@ -45,7 +43,7 @@ export const Operations: React.FC<{ filter: OperationFilter }> = ({ filter }) =>
   const months = useMemo(() => [...new Set([...state.operations.map((o) => monthOf(o.date)), ...(f.month ? [f.month] : [])])].sort().reverse(), [state.operations, f.month]);
   const q = query.trim().toLowerCase();
   const list = state.operations.filter((o) =>
-    (!f.id || o.id === f.id) && (!f.day || o.date === f.day) && (!f.month || monthOf(o.date) === f.month) && (!f.categoryId || o.categoryId === f.categoryId) &&
+    (!f.check || needsCheck(o)) && (!f.id || o.id === f.id) && (!f.day || o.date === f.day) && (!f.month || monthOf(o.date) === f.month) && (!f.categoryId || o.categoryId === f.categoryId) &&
     (!f.accountId || o.accountId === f.accountId || o.toAccountId === f.accountId) &&
     (!q || `${o.note} ${state.categories.find((c) => c.id === o.categoryId)?.name ?? ''}`.toLowerCase().includes(q)),
   ).sort(byNewest);
@@ -65,6 +63,7 @@ export const Operations: React.FC<{ filter: OperationFilter }> = ({ filter }) =>
       <div className="mt-4 flex flex-wrap items-center gap-x-5 min-h-11 text-[15px]">
         <span>Расходы <strong className="font-semibold">{money(totalSpent(list))}</strong></span>
         {income > 0 && <span>Доходы <strong className="font-semibold">{money(income)}</strong></span>}
+        {f.check && <span className="text-mut">нужно уточнить</span>}
         {f.day && <span className="text-mut">за {dateLabel(f.day)}</span>}
         <LinkButton className="ml-auto" onClick={() => go({ name: 'statement' })}>Загрузить выписку</LinkButton>
         {narrowed && <button type="button" className="min-h-11 font-semibold text-brand" onClick={() => { setF({}); setQuery(''); }}>Показать все</button>}

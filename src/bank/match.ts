@@ -2,6 +2,7 @@ import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { dayKey, effectOn, suggestCategory } from '../finance/calc';
 import type { FinanceState, Operation } from '../finance/types';
 import type { Row } from './formats';
+import { shopCategory } from '../../api/_shops.mjs';
 
 /** new: новая; loaded: уже пришла из выписки; same: записана вручную в тот же день; maybe: похожая в соседние дни. */
 export type Status = 'new' | 'loaded' | 'same' | 'maybe';
@@ -49,18 +50,6 @@ export function compare(rows: Row[], operations: Operation[], accountId: string)
   return out;
 }
 
-const SHOPS: [string, RegExp][] = [
-  ['food', /magnum|магнум|\bsmall\b|galmart|ramstore|супермаркет|продукт|minimarket|минимаркет/i],
-  ['cafe', /coffee|кофе|cafe|кафе|ресторан|restaurant|starbucks|burger|kfc|pizza|пицц|donerk|донер|wolt|glovo/i],
-  ['bus', /yandex.?go|яндекс.?go|taxi|такси|indrive|onay|онай|avtobys|metro\b|метро\b/i],
-  ['health', /аптека|apteka|pharma|фарм|clinic|клиник|стоматолог|invivo|olymp/i],
-  ['subs', /netflix|spotify|apple\.com|itunes|google \*?|youtube|яндекс.?плюс|yandex.?plus|icloud/i],
-  ['home', /коммунал|алсеко|alseco|энергосбыт|казахтелеком|beeline|билайн|kcell|activ\b|tele2|altel/i],
-  ['clothes', /zara|h&m|lc waikiki|bershka|adidas|nike|uniqlo/i],
-  ['fun', /kinopark|chaplin|кинотеатр|ticketon|steam/i],
-  ['study', /университет|university|книг|book|meloman|coursera/i],
-];
-
 /** Значение списка в проверке: категория или свой счёт. */
 export type Target = { categoryId: string } | { own: string };
 
@@ -73,7 +62,7 @@ export function guess(row: Row, state: FinanceState, accountId: string): Target 
   const list = state.categories.filter((c) => c.kind === kind);
   const has = (id?: string) => (id && list.some((c) => c.id === id) ? id : undefined);
   const known = has(suggestCategory(state.operations, row.title, kind));
-  const shop = kind === 'expense' ? has(SHOPS.find(([, re]) => re.test(row.title))?.[0]) : undefined;
+  const shop = kind === 'expense' ? has(shopCategory(row.title)) : undefined;
   return { categoryId: known ?? shop ?? has(kind === 'income' ? 'other-in' : 'other') ?? list[0]?.id ?? '' };
 }
 

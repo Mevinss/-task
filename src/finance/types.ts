@@ -33,10 +33,12 @@ export interface Operation {
   toAccountId?: string;
   categoryId?: string;
   note: string;
-  via: 'manual' | 'apple_pay' | 'statement';
+  via: 'manual' | 'apple_pay' | 'statement' | 'telegram';
   createdAt: string;
   /** Общий номер операций одной выписки, чтобы её можно было отменить целиком. */
   batch?: string;
+  /** Название карты из Wallet: по нему следующая оплата попадает на тот же счёт. */
+  card?: string;
   demo?: boolean;
 }
 

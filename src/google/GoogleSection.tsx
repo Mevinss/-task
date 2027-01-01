@@ -23,7 +23,7 @@ export const GoogleSection: React.FC = () => {
           <p role="status" className="text-mut">{!links.length ? 'Не подключён' : loading ? 'Загружаю события…' : 'События видны в календаре и на экране «Сегодня»'}</p>
         </div>
       </div>
-      {!links.length && <p>Планер покажет твои события рядом с делами. Менять их он не сможет: доступ только на чтение.</p>}
+      {!links.length && <p>Noema покажет твои события рядом с делами. Менять их нельзя: доступ только на чтение.</p>}
       {links.length > 0 && (
         <ul className="border-b border-line">
           {links.map((a) => (
@@ -42,7 +42,7 @@ export const GoogleSection: React.FC = () => {
         <Button tone={links.length ? 'soft' : 'accent'} className={links.length ? 'dark:bg-page' : ''} onClick={() => setAdding(true)}>{links.length ? 'Добавить ещё календарь' : 'Подключить'}</Button>
         {links.length > 0 && <Button tone="soft" className="dark:bg-page" disabled={loading} onClick={() => refresh(true)}>Обновить</Button>}
       </div>
-      {links.length > 0 && <p className="text-[13px] text-mut">Видны события за прошлые 60 дней и на год вперёд. Планер проверяет их каждые 15 минут, пока открыт.</p>}
+      {links.length > 0 && <p className="text-[13px] text-mut">Видны события за прошлые 60 дней и на год вперёд. Noema проверяет их каждые 15 минут, пока открыт.</p>}
       {adding && <ConnectSheet onClose={() => setAdding(false)} />}
       {removing && (
         <Sheet title="Отключить календарь?" onClose={() => setRemoving(null)} footer={<><Button tone="accent" onClick={() => { disconnect(removing); setRemoving(null); }}>Отключить</Button><Button tone="soft" onClick={() => setRemoving(null)}>Оставить</Button></>}>

@@ -1,3 +1,4 @@
+import { tasksOn } from '../../day/repeat';
 import React from 'react';
 import { usePlanner } from '../../context/PlannerContext';
 import { Task } from '../../types';
@@ -22,8 +23,8 @@ export const DayView: React.FC<DayViewProps> = ({ onSelectSlot, onEditTask }) =>
   const dayName = format(currentDate, 'EEEE, d MMMM yyyy', { locale: ru });
   const hours = Array.from({ length: 16 }, (_, i) => i + 7);
 
-  const dayTasks = tasks.filter(
-    (t) => t.type === 'calendar' && t.date === dateStr && t.status !== 'done'
+  const dayTasks = tasksOn(tasks, dateStr).filter(
+    (t) => t.type === 'calendar' && t.status !== 'done'
   );
 
   const events = google.on(dateStr);

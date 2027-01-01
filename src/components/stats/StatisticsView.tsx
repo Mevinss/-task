@@ -1,223 +1,132 @@
-import React, { useState } from 'react';
+import { expand } from '../../day/repeat';
+import React, { useMemo, useState } from 'react';
 import { usePlanner } from '../../context/PlannerContext';
-import { Sparkles, Download, ChevronDown } from 'lucide-react';
+import { MoodIcon } from '../../day/MoodIcon';
+import { daysText, moodName, plural } from '../../day/moods';
+import { dateLabel, money, monthOf } from '../../finance/calc';
+import { monthTitle } from '../../finance/Overview';
+import { useFinance } from '../../finance/store';
+import { Bar, Button, LinkButton, Tabs } from '../../finance/ui';
+import { samples } from '../../sync/records';
+import type { ActiveScreen } from '../../types';
+import { ownRecords, statistics, type Column, type Span } from './stats';
+
+const SPANS: ['7' | '30' | '365', string][] = [['7', '7 дней'], ['30', '30 дней'], ['365', 'Год']];
+const percent = (done: number, all: number) => Math.round((done / all) * 100);
+
+const columnName = (key: string) => (key.length === 7 ? monthTitle(key, true) : dateLabel(key));
+const columnText = (c: Column) => [
+  c.tasks && plural(c.tasks, 'сделанное дело', 'сделанных дела', 'сделанных дел'),
+  c.habits && plural(c.habits, 'отметка привычки', 'отметки привычек', 'отметок привычек'),
+  c.diary && plural(c.diary, 'запись в дневнике', 'записи в дневнике', 'записей в дневнике'),
+  c.moods && plural(c.moods, 'отметка настроения', 'отметки настроения', 'отметок настроения'),
+  c.operations && plural(c.operations, 'операция', 'операции', 'операций'),
+].filter(Boolean).join(', ') || 'записей нет';
+
+const Columns: React.FC<{ list: Column[] }> = ({ list }) => {
+  const [picked, setPicked] = useState('');
+  const shown = list.find((c) => c.key === picked) ?? list[list.length - 1];
+  const max = Math.max(1, ...list.map((c) => c.total));
+  return (
+    <div>
+      <p role="status" className="min-h-12 text-[15px]"><strong className="font-semibold">{columnName(shown.key)}:</strong> {columnText(shown)}</p>
+      <div className="mt-2 h-40 flex items-stretch border-b border-line">
+        {list.map((c) => (
+          <button key={c.key} type="button" aria-pressed={c === shown} aria-label={`${columnName(c.key)}: ${columnText(c)}`} onClick={() => setPicked(c.key)} onMouseEnter={() => setPicked(c.key)} onFocus={() => setPicked(c.key)} className="flex-1 min-w-0 px-px flex items-end justify-center">
+            <span className={`w-full max-w-6 rounded-t-[4px] ${c === shown ? 'bg-accent' : 'bg-brand'}`} style={{ height: c.total ? `${Math.max(3, (c.total / max) * 100)}%` : c === shown ? 3 : 0 }} />
+          </button>
+        ))}
+      </div>
+      <div className="pt-2 flex justify-between text-sm text-mut" aria-hidden><span>{columnName(list[0].key)}</span><span>{list[0].key.length === 7 ? 'этот месяц' : 'сегодня'}</span></div>
+    </div>
+  );
+};
+
+const Figure: React.FC<{ title: string; value: string; note: string; onClick: () => void }> = ({ title, value, note, onClick }) => (
+  <li className="border-t border-line">
+    <button type="button" onClick={onClick} className="w-full h-full py-4 text-left flex flex-col justify-start">
+      <span className="text-[15px] text-mut">{title}</span>
+      <strong className="text-2xl md:text-[28px] leading-tight font-semibold tracking-tight">{value}</strong>
+      <span className="mt-1 text-sm text-mut">{note}</span>
+    </button>
+  </li>
+);
 
 export const StatisticsView: React.FC = () => {
-  const { tasks, habits, habitLogs, diaryEntries } = usePlanner();
-  const [timeRange, setTimeRange] = useState('Последние 30 дней');
+  const { tasks, habits, habitLogs, diaryEntries, contacts, notes, holidays, setActiveScreen } = usePlanner();
+  const { state, today } = useFinance();
+  const [tab, setTab] = useState<'7' | '30' | '365'>('30');
+  const span = Number(tab) as Span;
 
-  // Simulated activity heatmap items (30 days)
-  const heatmapData = Array.from({ length: 30 }, (_, i) => {
-    // Generate varying intensity levels 0-4
-    const intensity = [0, 1, 3, 4, 2, 4, 3, 1, 4, 4, 2, 3, 4, 1, 0, 2, 4, 3, 4, 2, 4, 3, 4, 1, 4, 3, 4, 2, 4, 4][i];
-    return intensity;
-  });
+  const own = useMemo(
+    () => ownRecords({ tasks, habits, habitLogs, diaryEntries, operations: state.operations }, samples({ tasks, habitLogs, diaryEntries, contacts, notes, holidays }, new Date())),
+    [tasks, habits, habitLogs, diaryEntries, contacts, notes, holidays, state.operations],
+  );
+  const s = useMemo(() => statistics({ ...own, tasks: expand(own.tasks, today) }, today, span), [own, today, span]);
+  const open = (screen: ActiveScreen) => () => setActiveScreen(screen);
 
-  const getHeatmapColor = (intensity: number) => {
-    switch (intensity) {
-      case 0:
-        return 'bg-gray-100 dark:bg-gray-800';
-      case 1:
-        return 'bg-blue-200 dark:bg-blue-900/60';
-      case 2:
-        return 'bg-blue-400 dark:bg-blue-700';
-      case 3:
-        return 'bg-blue-600 dark:bg-blue-500';
-      case 4:
-        return 'bg-blue-700 dark:bg-blue-400';
-      default:
-        return 'bg-gray-100';
-    }
-  };
+  const share = s.tasks.all ? percent(s.tasks.done, s.tasks.all) : 0;
+  const before = s.tasks.before && percent(s.tasks.before.done, s.tasks.before.all);
+  const spentDiff = s.money.before === null ? 0 : s.money.spent - s.money.before;
+  const h3 = 'text-lg font-semibold';
 
   return (
-    <div className="flex-1 flex flex-col bg-mist dark:bg-page overflow-y-auto p-8 select-none space-y-8">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-gray-200 dark:border-gray-800">
-        <div>
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-            ОБЗОР ПРОДУКТИВНОСТИ
-          </span>
-          <h2 className="font-bold text-xl text-ink dark:text-ink tracking-tight">
-            Статистика
-          </h2>
-        </div>
+    <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="max-w-6xl mx-auto px-5 md:px-10 pt-5 md:pt-7 pb-10 flex flex-col gap-8">
+        <div className="w-full max-w-md"><Tabs label="За какое время" value={tab} options={SPANS} onChange={setTab} /></div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <select
-              value={timeRange}
-              onChange={(e) => setTimeRange(e.target.value)}
-              className="appearance-none bg-white dark:bg-mist text-xs font-semibold text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-lg pl-3 pr-8 py-1.5 focus:outline-none cursor-pointer"
-            >
-              <option value="Последние 30 дней">Последние 30 дней</option>
-              <option value="Последние 7 дней">Последние 7 дней</option>
-              <option value="За этот год">За этот год</option>
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        {s.empty ? (
+          <div className="w-full max-w-md mx-auto py-8 flex flex-col items-center gap-4 text-center">
+            <h3 className="text-xl font-semibold">Здесь пока нечего считать</h3>
+            <p className="text-mut">Отметь настроение, выполни дело или запиши трату, и появятся первые числа. Примеры, с которыми открылось приложение, не считаются.</p>
+            <Button tone="accent" className="w-full" onClick={open('today')}>Перейти к сегодняшнему дню</Button>
           </div>
+        ) : (
+          <>
+            <ul className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 border-b border-line">
+              <Figure title="Дела" onClick={open('calendar')} value={s.tasks.all ? `${s.tasks.done} из ${s.tasks.all}` : 'Нет'}
+                note={!s.tasks.all ? 'с датой за это время' : before === null ? `сделано ${share}%` : `сделано ${share}%, до этого ${before}%`} />
+              <Figure title="Привычки" onClick={open('goals')} value={s.habitShare === null ? 'Нет отметок' : `${Math.round(s.habitShare * 100)}%`}
+                note={s.habitShare === null ? 'отметь первую, и пойдёт счёт' : 'от того, что планировалось'} />
+              <Figure title="Дневник" onClick={open('diary')} value={s.diary.days ? daysText(s.diary.days) : 'Нет записей'}
+                note={s.diary.best ? `подряд сейчас ${s.diary.now}, рекорд ${s.diary.best}` : 'серия начнётся с первой записи'} />
+              <Figure title="Потрачено" onClick={open('finance')} value={s.money.any ? money(s.money.spent) : 'Нет трат'}
+                note={!s.money.any ? 'за это время' : s.money.before === null ? 'сравнить пока не с чем' : spentDiff === 0 ? 'столько же, сколько до этого' : `на ${money(Math.abs(spentDiff))} ${spentDiff > 0 ? 'больше' : 'меньше'}, чем до этого`} />
+            </ul>
 
-          <button
-            onClick={() => alert('Экспорт данных в процессе...')}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-600 transition-all shadow-xs"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Экспорт данных</span>
-          </button>
-        </div>
-      </div>
+            <section>
+              <h3 className={`${h3} pb-1`}>{span === 365 ? 'Записи по месяцам' : 'Записи по дням'}</h3>
+              <Columns key={`${tab}${monthOf(today)}`} list={s.columns} />
+            </section>
 
-      {/* Top 4 KPI Metrics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1 */}
-        <div className="bg-white dark:bg-mist p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between text-[11px] font-bold text-gray-400">
-            <span className="text-emerald-500 font-semibold">+3% за прошлый месяц</span>
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-gray-500">Выполнено задач</p>
-            <p className="text-3xl font-extrabold text-ink dark:text-ink mt-0.5">
-              85%
-            </p>
-          </div>
-          <div className="w-full h-1 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-            <div className="h-full bg-blue-600 rounded-full w-[85%]" />
-          </div>
-        </div>
+            <div className="grid gap-9 lg:grid-cols-2 lg:gap-x-12 items-start">
+              <section>
+                <div className="flex items-center justify-between min-h-11"><h3 className={h3}>Привычки</h3><LinkButton onClick={open('goals')}>Отметить</LinkButton></div>
+                {!s.habits.length && <p className="border-t border-line py-4 text-mut">Ни одна привычка ещё не отмечена.</p>}
+                <ul>
+                  {s.habits.map(({ habit, done, planned, streak }) => (
+                    <li key={habit.id} className="border-t border-line py-3 flex flex-col gap-1.5">
+                      <span className="flex justify-between gap-3"><span className="min-w-0 break-words">{habit.title}</span><strong className="font-semibold whitespace-nowrap">{done} из {planned}</strong></span>
+                      <Bar value={done / planned} />
+                      {streak !== null && streak > 1 && <span className="text-sm text-mut">{daysText(streak)} подряд</span>}
+                    </li>
+                  ))}
+                </ul>
+                {s.habits.length > 0 && <p className="border-t border-line pt-3 text-sm text-mut">Счёт идёт с первой отметки привычки.</p>}
+              </section>
 
-        {/* Metric 2 */}
-        <div className="bg-white dark:bg-mist p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between text-[11px] font-bold text-gray-400">
-            <span>Пиковая стабильность</span>
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-gray-500">Индекс привычек</p>
-            <p className="text-3xl font-extrabold text-ink dark:text-ink mt-0.5">
-              92%
-            </p>
-          </div>
-          <div className="w-full h-1 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-            <div className="h-full bg-blue-600 rounded-full w-[92%]" />
-          </div>
-        </div>
-
-        {/* Metric 3 */}
-        <div className="bg-white dark:bg-mist p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between text-[11px] font-bold text-gray-400">
-            <span>Рекорд: 21 день</span>
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-gray-500">Стрик рефлексии</p>
-            <p className="text-3xl font-extrabold text-ink dark:text-ink mt-0.5">
-              12 дней
-            </p>
-          </div>
-          <div className="w-full h-1 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-            <div className="h-full bg-blue-500 rounded-full w-[60%]" />
-          </div>
-        </div>
-
-        {/* Metric 4 */}
-        <div className="bg-white dark:bg-mist p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between text-[11px] font-bold text-gray-400">
-            <span>Часов фокуса: 42ч</span>
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-gray-500">Главная цель</p>
-            <p className="text-3xl font-extrabold text-ink dark:text-ink mt-0.5 truncate">
-              Здоровье
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5 text-[10px] text-blue-600 font-bold">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-            Высокий приоритет
-          </div>
-        </div>
-      </div>
-
-      {/* Middle Row Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Activity Density (2/3 width) */}
-        <div className="lg:col-span-2 bg-white dark:bg-mist p-6 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-6 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-sm text-ink dark:text-ink">
-              Активность по дням
-            </h3>
-            <span className="text-[10px] font-semibold bg-gray-100 dark:bg-page text-gray-500 px-2 py-0.5 rounded-md">
-              Последние 30 дней
-            </span>
-          </div>
-
-          {/* Heatmap Grid Squares */}
-          <div className="space-y-3">
-            <div className="grid grid-cols-10 sm:grid-cols-15 gap-2">
-              {heatmapData.map((intensity, idx) => (
-                <div
-                  key={idx}
-                  className={`aspect-square rounded-md transition-all hover:scale-110 cursor-pointer ${getHeatmapColor(
-                    intensity
-                  )}`}
-                  title={`День ${idx + 1}: ${intensity * 25}% интенсивность`}
-                />
-              ))}
+              <section>
+                <div className="flex items-center justify-between min-h-11"><h3 className={h3}>Настроение</h3><LinkButton onClick={open('mood')}>По дням</LinkButton></div>
+                {!s.moods.length && <p className="border-t border-line py-4 text-mut">За это время настроение не отмечено.</p>}
+                <ul className={s.moods.length ? 'border-t border-line pt-1' : ''}>
+                  {s.moods.map(({ mood, days }) => (
+                    <li key={mood} className="min-h-12 flex items-center gap-3"><MoodIcon mood={mood} className="size-7" /><span className="w-30">{moodName(mood)}</span><span className="flex-1"><Bar value={days / s.moods[0].days} /></span><span className="w-18 text-right text-mut">{daysText(days)}</span></li>
+                  ))}
+                </ul>
+              </section>
             </div>
-
-            <div className="flex justify-between text-[10px] text-gray-400 font-semibold pt-2 border-t border-gray-100 dark:border-gray-800">
-              <span>30 дней назад</span>
-              <span>Сегодня</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Highlight Card (1/3 width) */}
-        <div className="bg-blue-600 text-white p-7 rounded-2xl shadow-md shadow-blue-200 dark:shadow-none flex flex-col justify-between space-y-6">
-          <div className="space-y-4">
-            <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
-
-            <h3 className="text-xl font-bold leading-snug">
-              Вы были на 15% продуктивнее на этой неделе, чем на прошлой.
-            </h3>
-          </div>
-
-          <p className="text-xs text-blue-100 italic font-serif opacity-90">
-            «Фокусируйтесь на продуктивности, а не на занятости.»
-          </p>
-        </div>
-      </div>
-
-      {/* Bottom Section: Weekly Progression */}
-      <div className="bg-white dark:bg-mist p-6 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-2xs space-y-6">
-        <h3 className="font-bold text-sm text-ink dark:text-ink">
-          Динамика по дням недели
-        </h3>
-
-        {/* Visual Bar Graph Progression */}
-        <div className="flex items-end justify-between gap-3 h-40 pt-4 px-2 border-b border-gray-100 dark:border-gray-800">
-          {[
-            { day: 'Пн', val: 65 },
-            { day: 'Вт', val: 80 },
-            { day: 'Ср', val: 95 },
-            { day: 'Чт', val: 70 },
-            { day: 'Пт', val: 85 },
-            { day: 'Сб', val: 60 },
-            { day: 'Вс', val: 90 },
-          ].map((item) => (
-            <div key={item.day} className="flex-1 flex flex-col items-center gap-2 group">
-              <span className="text-[10px] font-bold text-gray-400 group-hover:text-blue-600 transition-colors">
-                {item.val}%
-              </span>
-              <div className="w-full bg-gray-100 dark:bg-gray-700 h-32 rounded-lg flex items-end p-1">
-                <div
-                  className="w-full bg-blue-600 group-hover:bg-blue-600 rounded-md transition-all duration-300"
-                  style={{ height: `${item.val}%` }}
-                />
-              </div>
-              <span className="text-[10px] font-bold text-gray-500 uppercase">{item.day}</span>
-            </div>
-          ))}
-        </div>
+          </>
+        )}
       </div>
     </div>
   );

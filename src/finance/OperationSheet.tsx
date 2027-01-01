@@ -61,6 +61,7 @@ export const OperationSheet: React.FC<{ draft: OperationDraft }> = ({ draft }) =
       categoryId: kind === 'transfer' ? undefined : categoryId,
       via: draft.via ?? 'manual',
       createdAt: draft.createdAt ?? new Date().toISOString(),
+      ...(draft.card ? { card: draft.card } : {}),
       ...(draft.demo ? { demo: true } : {}),
     };
     apply((s) => saveOperation(s, op));

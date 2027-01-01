@@ -30,7 +30,7 @@ export const DiaryView: React.FC = () => {
     saveDiaryEntry,
     deleteDiaryEntry,
     goals,
-    triggerSimulatedTelegramNotification,
+    notify,
   } = usePlanner();
 
   // Selected date for editing/writing report
@@ -91,10 +91,7 @@ export const DiaryView: React.FC = () => {
     });
 
     setSavedSuccess(true);
-    triggerSimulatedTelegramNotification(
-      'Рефлексия сохранена',
-      `Дневной отчет за ${format(selectedDate, 'd MMMM', { locale: ru })} зафиксирован!`
-    );
+    notify(`Отчёт за ${format(selectedDate, 'd MMMM', { locale: ru })} сохранён`);
     setTimeout(() => setSavedSuccess(false), 3000);
   };
 

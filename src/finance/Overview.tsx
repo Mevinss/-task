@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { amountText, balance, byCategory, comparison, dateLabel, daysLeft, inMonth, insights, MIN_FOR_INSIGHTS, money, monthOf, parseAmount, shiftMonth, spentBy, totalIncome, totalSpent, type Insight } from './calc';
+import { amountText, balance, byCategory, byNewest, comparison, dateLabel, daysLeft, inMonth, insights, MIN_FOR_INSIGHTS, money, monthOf, needsCheck, parseAmount, shiftMonth, spentBy, totalIncome, totalSpent, type Insight } from './calc';
 import { withDemo, withoutDemo } from './defaults';
+import { plural } from '../day/moods';
 import { Mountains } from './Mountains';
-import { OperationRow, byNewest } from './Operations';
+import { OperationRow } from './Operations';
 import { useFinance } from './store';
 import { AddIcon, Bar, Button, Field, Icon, LinkButton, Problem, Screen, Sheet, fieldClass } from './ui';
 
@@ -80,6 +81,7 @@ export const Overview: React.FC = () => {
   const current = monthOf(today);
   const of = OF[Number(month.slice(5)) - 1];
   const empty = !state.operations.length;
+  const unclear = state.operations.filter(needsCheck).length;
   const h2 = 'text-lg font-semibold';
 
   return (
@@ -100,6 +102,13 @@ export const Overview: React.FC = () => {
 
       <div className="px-5 md:px-10 pt-6 pb-10">
         {problem && <div className="mb-5"><Problem>{problem}</Problem></div>}
+        {unclear > 0 && (
+          <button type="button" onClick={() => go({ name: 'operations', filter: { check: true } })} className="mb-6 w-full p-4 rounded-2xl bg-mist flex items-center gap-3.5 text-left">
+            <Icon name="phone" />
+            <span className="flex-1 min-w-0"><strong className="block font-semibold">Нужно уточнить {plural(unclear, 'оплату', 'оплаты', 'оплат')}</strong><span className="block text-sm text-mut">с iPhone не пришла сумма или непонятна категория</span></span>
+            <ChevronRight className="size-5 text-mut" aria-hidden />
+          </button>
+        )}
         {state.demo && (
           <div className="mb-6 p-4 rounded-2xl bg-mist flex flex-wrap items-center justify-between gap-3"><span>Сейчас показан пример: суммы придуманы.</span><Button onClick={() => apply(withoutDemo)}>Удалить пример</Button></div>
         )}
@@ -110,10 +119,11 @@ export const Overview: React.FC = () => {
             <Button tone="accent" className="w-full" onClick={() => openOperation()}><AddIcon />Добавить трату</Button>
             <Button tone="soft" className="w-full" onClick={() => apply((s) => withDemo(s, new Date()))}>Посмотреть на примере</Button>
             <LinkButton onClick={() => go({ name: 'statement' })}>Загрузить выписку из банка</LinkButton>
+            <LinkButton onClick={() => go({ name: 'applePay' })}>Подключить оплаты с iPhone</LinkButton>
             <LinkButton onClick={() => go({ name: 'savings' })}>Вписать накопления</LinkButton>
           </div>
         ) : (
-          <div className="grid gap-9 lg:grid-cols-2 xl:grid-cols-3 lg:gap-x-11 items-start">
+          <div className="grid grid-cols-1 gap-9 lg:grid-cols-2 xl:grid-cols-3 lg:gap-x-11 items-start">
             <section>
               <div className="flex items-center justify-between min-h-11"><h2 className={h2}>Категории</h2><LinkButton onClick={() => go({ name: 'categories' })}>Все {state.categories.filter((c) => c.kind === 'expense').length}</LinkButton></div>
               {!cats.length && <p className="border-t border-line py-4 text-mut">В этом месяце трат нет.</p>}
@@ -140,7 +150,12 @@ export const Overview: React.FC = () => {
             <section>
               <div className="flex items-center justify-between min-h-11"><h2 className={h2}>Главное за месяц</h2>{facts.length > 0 && <LinkButton onClick={() => go({ name: 'insights' })}>Подробнее</LinkButton>}</div>
               {facts.length ? <ul className="border-b border-line">{facts.slice(0, 3).map((i) => <InsightRow key={i.id} i={i} />)}</ul> : <p className="border-t border-line py-4 text-mut">Выводы появятся, когда в месяце будет хотя бы {MIN_FOR_INSIGHTS} трат.</p>}
-              <button type="button" onClick={() => go({ name: 'subscriptions' })} className="mt-4 w-full p-4 rounded-2xl bg-mist flex items-center gap-3.5 text-left">
+              <button type="button" onClick={() => go({ name: 'chat' })} className="mt-4 w-full p-4 rounded-2xl bg-mist flex items-center gap-3.5 text-left">
+                <Icon name="chat" />
+                <span className="flex-1 min-w-0"><strong className="block font-semibold">Спросить о финансах</strong><span className="block text-sm text-mut">ИИ ответит по твоим записям</span></span>
+                <ChevronRight className="size-5 text-mut" aria-hidden />
+              </button>
+              <button type="button" onClick={() => go({ name: 'subscriptions' })} className="mt-3 w-full p-4 rounded-2xl bg-mist flex items-center gap-3.5 text-left">
                 <Icon name="subs" />
                 <span className="flex-1 min-w-0"><strong className="block font-semibold">Регулярные платежи</strong><span className={`block text-sm ${due ? 'font-semibold text-accent-text' : 'text-mut'}`}>{due ? `пора оплатить: ${due}` : next ? `${next.name}, ${dateLabel(next.nextDate)}, ${money(next.amount)}` : 'подписки, связь, аренда'}</span></span>
                 <ChevronRight className="size-5 text-mut" aria-hidden />
@@ -148,6 +163,11 @@ export const Overview: React.FC = () => {
               <button type="button" onClick={() => go({ name: 'statement' })} className="mt-3 w-full p-4 rounded-2xl bg-mist flex items-center gap-3.5 text-left">
                 <Icon name="card" />
                 <span className="flex-1 min-w-0"><strong className="block font-semibold">Выписка из банка</strong><span className="block text-sm text-mut">добавить траты сразу за весь период</span></span>
+                <ChevronRight className="size-5 text-mut" aria-hidden />
+              </button>
+              <button type="button" onClick={() => go({ name: 'applePay' })} className="mt-3 w-full p-4 rounded-2xl bg-mist flex items-center gap-3.5 text-left">
+                <Icon name="phone" />
+                <span className="flex-1 min-w-0"><strong className="block font-semibold">Оплаты с iPhone</strong><span className="block text-sm text-mut">запишутся сами после Apple Pay</span></span>
                 <ChevronRight className="size-5 text-mut" aria-hidden />
               </button>
             </section>

@@ -33,6 +33,11 @@ export const spentBy = (op: Operation) =>
 
 const sum = (ops: Operation[], f: (op: Operation) => number) => ops.reduce((s, op) => s + f(op), 0);
 
+/** Оплата с iPhone пришла без суммы или без категории. */
+export const needsCheck = (op: Operation) => op.via === 'apple_pay' && (op.kind === 'expense' || op.kind === 'refund') && (!op.amount || !op.categoryId);
+
+export const byNewest = (a: Operation, b: Operation) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
+
 export const inMonth = (ops: Operation[], month: string, uptoDay = 31) =>
   ops.filter((op) => monthOf(op.date) === month && Number(op.date.slice(8)) <= uptoDay);
 
@@ -102,7 +107,7 @@ export const repeatKey = (note: string, amount: number) => `${note.trim().toLowe
 export function findRepeats(state: FinanceState) {
   const groups = new Map<string, Operation[]>();
   state.operations.forEach((op) => {
-    if (op.kind !== 'expense' || !op.note.trim()) return;
+    if (op.kind !== 'expense' || !op.amount || !op.note.trim()) return;
     const key = repeatKey(op.note, op.amount);
     groups.set(key, [...(groups.get(key) ?? []), op]);
   });
@@ -124,7 +129,7 @@ export function suggestCategory(ops: Operation[], note: string, kind: 'expense' 
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]?.categoryId;
 }
 
-export interface OperationFilter { month?: string; day?: string; categoryId?: string; accountId?: string; id?: string }
+export interface OperationFilter { month?: string; day?: string; categoryId?: string; accountId?: string; id?: string; check?: boolean }
 export interface Insight { id: string; icon: string; title: string; text: string; filter: OperationFilter | 'subscriptions' }
 
 export const dateLabel = (date: string) => {

@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef } from 'react';
 import {
   Apple, ArrowLeftRight, Banknote, Book, Briefcase, Bus, CalendarDays, Car, ChevronLeft, CircleEllipsis, Coffee, CreditCard, Dog, Dumbbell,
-  Gift, GraduationCap, HeartPulse, House, Lightbulb, PiggyBank, Plane, Plus, RefreshCw, Scale, Shirt, Smartphone, Sparkles, Ticket, Vault, X, type LucideIcon,
+  Gift, GraduationCap, HeartPulse, House, Lightbulb, MessageCircle, PiggyBank, Plane, Plus, RefreshCw, Scale, Shirt, Smartphone, Sparkles, Ticket, Vault, X, type LucideIcon,
 } from 'lucide-react';
 import { useFinance } from './store';
 
@@ -11,7 +11,7 @@ export const ICONS: Record<string, [LucideIcon, string]> = {
   fun: [Ticket, 'Билет'], sport: [Dumbbell, 'Спорт'], travel: [Plane, 'Самолёт'], pet: [Dog, 'Питомец'], phone: [Smartphone, 'Телефон'], book: [Book, 'Книга'],
   work: [Briefcase, 'Работа'], cash: [Banknote, 'Купюра'], card: [CreditCard, 'Карта'], safe: [Vault, 'Сейф'], piggy: [PiggyBank, 'Копилка'], other: [CircleEllipsis, 'Другое'],
 };
-const SERVICE: Record<string, LucideIcon> = { calendar: CalendarDays, transfer: ArrowLeftRight, adjust: Scale };
+const SERVICE: Record<string, LucideIcon> = { calendar: CalendarDays, transfer: ArrowLeftRight, adjust: Scale, chat: MessageCircle };
 
 export const Icon: React.FC<{ name: string; className?: string }> = ({ name, className = 'size-6' }) => {
   const I = SERVICE[name] ?? (ICONS[name] ?? ICONS.other)[0];

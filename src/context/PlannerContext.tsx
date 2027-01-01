@@ -1,3 +1,4 @@
+import { align, changeNext, changeOne, removeNext, removeOne, touch } from '../day/repeat';
 import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import {
   Task,
@@ -18,14 +19,6 @@ import { format, addDays } from 'date-fns';
 import { starter } from './starter';
 import { patchList, type Change } from '../sync/records';
 import { dropReport, patchDay } from '../day/moods';
-
-interface TelegramToastNotification {
-  id: string;
-  title: string;
-  message: string;
-  taskId?: string;
-  timestamp: string;
-}
 
 interface PlannerContextType {
   activeScreen: ActiveScreen;
@@ -49,8 +42,9 @@ interface PlannerContextType {
 
   // Task Actions
   addTask: (task: Omit<Task, 'id' | 'createdAt'>) => Task;
-  updateTask: (id: string, updates: Partial<Task>) => void;
-  deleteTask: (id: string) => void;
+  /** next: изменить и все следующие повторы этого дела. */
+  updateTask: (id: string, updates: Partial<Task>, next?: boolean) => void;
+  deleteTask: (id: string, next?: boolean) => void;
   toggleTaskDone: (id: string) => void;
   rescheduleTaskTomorrow: (id: string) => void;
   convertQuickToCalendar: (
@@ -93,10 +87,9 @@ interface PlannerContextType {
   updateSettings: (newSettings: Partial<UserSettings>) => void;
   toggleTheme: () => void;
 
-  // Telegram Mock Notification
-  activeTelegramToasts: TelegramToastNotification[];
-  dismissTelegramToast: (id: string) => void;
-  triggerSimulatedTelegramNotification: (title: string, message: string, taskId?: string) => void;
+  /** Короткое подтверждение внутри планера. null убирает его. */
+  notice: { text: string } | null;
+  notify: (text: string | null) => void;
 
   // Helper Parser
   parseQuickInput: (text: string) => {
@@ -118,23 +111,14 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     window.matchMedia('(max-width: 767px)').matches ? 'day' : 'week'
   );
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
-  const [activeTelegramToasts, setActiveTelegramToasts] = useState<TelegramToastNotification[]>([]);
+  const [notice, setNotice] = useState<{ text: string } | null>(null);
+  const notify = useCallback((text: string | null) => setNotice(text ? { text } : null), []);
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
 
   const [{ goals: initialGoals, tasks: initialTasks, habits: initialHabits, habitLogs: initialHabitLogs, diaryQuestions: initialDiaryQuestions, diaryEntries: initialDiaryEntries, contacts: initialContacts, holidays: initialHolidays, notes: initialNotes }] = useState(() => starter(new Date()));
 
   const initialSettings: UserSettings = {
-    appleCalDavToken: 'ics_feed_usr_8f93k21a0984',
-    telegramConnected: true,
-    telegramChatId: '@user_zenith_hub',
-    telegramAuthCode: '782-941',
-    telegramTaskReminders: true,
-    telegramHabitReminders: true,
-    telegramMorningSummary: true,
-    telegramEveningSummary: true,
-    telegramSummaryTime: '09:00',
-    telegramEveningTime: '21:00',
     theme: 'light',
     quickNote: '"Секрет продуктивности — не делать больше, а делать то, что действительно важно."',
     userCountry: 'RU',
@@ -259,26 +243,27 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Actions
   const addTask = (taskData: Omit<Task, 'id' | 'createdAt'>): Task => {
-    const newTask: Task = {
+    const newTask: Task = align({
       ...taskData,
       id: `t_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       createdAt: new Date().toISOString(),
-    };
+    });
     setTasks((prev) => [newTask, ...prev]);
     return newTask;
   };
 
-  const updateTask = (id: string, updates: Partial<Task>) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
+  const updateTask = (id: string, updates: Partial<Task>, next = false) => {
+    const newId = `t_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    setTasks((prev) => (next ? changeNext : changeOne)(prev, id, updates, newId));
   };
 
-  const deleteTask = (id: string) => {
-    setTasks((prev) => prev.filter((t) => t.id !== id));
+  const deleteTask = (id: string, next = false) => {
+    setTasks((prev) => (next ? removeNext(prev, id) : removeOne(prev, id)));
   };
 
   const toggleTaskDone = (id: string) => {
     setTasks((prev) =>
-      prev.map((t) => {
+      touch(prev, id).map((t) => {
         if (t.id === id) {
           const nextStatus = t.status === 'done' ? 'todo' : 'done';
           return { ...t, status: nextStatus };
@@ -291,7 +276,7 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const rescheduleTaskTomorrow = (id: string) => {
     const tomorrowStr = format(addDays(new Date(), 1), 'yyyy-MM-dd');
     setTasks((prev) =>
-      prev.map((t) => {
+      touch(prev, id).map((t) => {
         if (t.id === id) {
           return {
             ...t,
@@ -312,7 +297,7 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     endTime: string
   ) => {
     setTasks((prev) =>
-      prev.map((t) => {
+      touch(prev, id).map((t) => {
         if (t.id === id) {
           return {
             ...t,
@@ -466,25 +451,6 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     updateSettings({ theme: settings.theme === 'light' ? 'dark' : 'light' });
   };
 
-  const dismissTelegramToast = (id: string) => {
-    setActiveTelegramToasts((prev) => prev.filter((t) => t.id !== id));
-  };
-
-  const triggerSimulatedTelegramNotification = (
-    title: string,
-    message: string,
-    taskId?: string
-  ) => {
-    const newToast: TelegramToastNotification = {
-      id: `tg_${Date.now()}`,
-      title,
-      message,
-      taskId,
-      timestamp: format(new Date(), 'HH:mm'),
-    };
-    setActiveTelegramToasts((prev) => [newToast, ...prev]);
-  };
-
   // Parser helper
   const parseQuickInput = (text: string) => {
     const lower = text.toLowerCase().trim();
@@ -586,9 +552,8 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         updateSettings,
         toggleTheme,
 
-        activeTelegramToasts,
-        dismissTelegramToast,
-        triggerSimulatedTelegramNotification,
+        notice,
+        notify,
 
         parseQuickInput,
       }}

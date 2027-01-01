@@ -14,7 +14,7 @@ const FINANCE = { fCategories: 'categories', fAccounts: 'accounts', fOperations:
 /** Списки, в которых порядок что-то значит. Остальные экраны сортируют сами. */
 export const ORDERED = ['goals', 'habits', 'diaryQuestions', 'fCategories', 'fAccounts'];
 const NEW_FIRST = ['tasks', 'notes', 'diaryEntries'];
-/** Тема и имитация Telegram остаются настройкой устройства. */
+/** Тема остаётся настройкой устройства. */
 const SHARED_SETTINGS = ['quickNote', 'userCountry', 'place', 'metrics', 'allergens', 'calendars'];
 
 export type Snapshot = Record<string, any>;

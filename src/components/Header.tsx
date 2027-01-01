@@ -4,7 +4,6 @@ import {
   Zap,
   CloudOff,
   RefreshCw,
-  Bell,
   Plus,
   Calendar as CalendarIcon,
   CheckCircle2,
@@ -29,8 +28,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenQuickAdd, onOpenTaskModal 
     setCurrentDate,
     parseQuickInput,
     addTask,
-    triggerSimulatedTelegramNotification,
-    settings,
+    notify,
   } = usePlanner();
 
   const [quickInputText, setQuickInputText] = useState('');
@@ -61,27 +59,24 @@ export const Header: React.FC<HeaderProps> = ({ onOpenQuickAdd, onOpenTaskModal 
     });
 
     setQuickInputText('');
-    triggerSimulatedTelegramNotification(
-      'Задача создана',
-      `"${parsed.title}" успешно добавлена в планер!`
-    );
+    notify(`Добавлено: ${parsed.title}`);
   };
 
   const screenTitles: Record<string, string> = {
     calendar: formatMonthTitle(),
     diary: 'Вечерний Дневник',
-    goals: 'Цели и Привычки',
-    stats: 'Общая Статистика',
+    goals: 'Цели и привычки',
+    stats: 'Статистика',
     notes: 'Заметки',
     contacts: 'Контакты & Дни Рождения',
-    settings: 'Настройки и Интеграции',
+    settings: 'Настройки',
   };
 
   return (
     <header className="flex justify-between items-center w-full gap-3 px-4 md:px-8 h-16 bg-white dark:bg-page border-b border-line dark:border-line sticky top-0 z-30 select-none shadow-2xs">
       <div className="flex items-center gap-3 md:gap-6 min-w-0">
         <h2 className={`font-semibold text-xl text-ink tracking-tight truncate md:min-w-[170px] ${activeScreen === 'calendar' ? 'hidden sm:block' : ''}`}>
-          {screenTitles[activeScreen] || 'Планер'}
+          {screenTitles[activeScreen] || 'Noema'}
         </h2>
 
         {/* View mode switcher ONLY on Calendar screen */}
@@ -158,24 +153,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenQuickAdd, onOpenTaskModal 
             ? <RefreshCw className={`w-4 h-4 ${status.name === 'syncing' ? 'animate-spin motion-reduce:animate-none text-brand' : ''}`} />
             : <CloudOff className="w-4 h-4" />}
         </button>
-
-        <div className="relative">
-          <button
-            onClick={() =>
-              triggerSimulatedTelegramNotification(
-                'Telegram Бот активен',
-                `Уведомления отправляются в чат ${settings.telegramChatId || '@user_zenith'}`
-              )
-            }
-            title="Статус Telegram уведомлений"
-            className="p-2 rounded-lg hover:bg-mist dark:hover:bg-mist text-mut hover:text-ink transition-colors relative"
-          >
-            <Bell className="w-4 h-4" />
-            {settings.telegramConnected && (
-              <span className="absolute top-1 right-1 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-white dark:ring-page"></span>
-            )}
-          </button>
-        </div>
 
         <button
           onClick={onOpenTaskModal}

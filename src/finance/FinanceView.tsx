@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { StatementImport } from '../bank/StatementImport';
+import { ApplePay } from '../wallet/ApplePay';
+import { Chat } from '../chat/Chat';
 import { Categories } from './Categories';
 import { Operations } from './Operations';
 import { Insights, Overview } from './Overview';
@@ -20,6 +22,8 @@ export const FinanceView: React.FC = () => {
       {page.name === 'savings' && <Savings />}
       {page.name === 'subscriptions' && <Subscriptions />}
       {page.name === 'statement' && <StatementImport />}
+      {page.name === 'applePay' && <ApplePay />}
+      {page.name === 'chat' && <Chat />}
       {page.name === 'operations' && <Operations key={JSON.stringify(page.filter)} filter={page.filter} />}
     </div>
   );

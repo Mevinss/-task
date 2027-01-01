@@ -15,6 +15,11 @@ export interface Task {
   endTime: string | null; // HH:mm
   reminderAt: string | null; // YYYY-MM-DD HH:mm
   repeatRule: RepeatRule;
+  /** Дни недели для weekly: 1 – понедельник, 7 – воскресенье. Нет списка – день недели первой даты. */
+  repeatDays?: number[];
+  /** Последний день повторения и пропущенные дни. Есть только у правила, см. day/repeat.ts. */
+  repeatUntil?: string;
+  skip?: string[];
   goalId: string | null;
   note: string;
   status: TaskStatus;
@@ -28,6 +33,8 @@ export interface Goal {
   title: string;
   deadline?: string;
   color: string;
+  /** Ориентир словами: по чему видно, что цель достигнута. */
+  note?: string;
   linkedDiaryQuestion?: boolean;
 }
 
@@ -99,16 +106,6 @@ export interface NoteItem {
 export interface UserSettings {
   /** Закрытые адреса iCal Google Календаря. Дают доступ на чтение, никому их не показываем. */
   calendars?: string[];
-  appleCalDavToken: string;
-  telegramConnected: boolean;
-  telegramChatId?: string;
-  telegramAuthCode: string;
-  telegramTaskReminders: boolean;
-  telegramHabitReminders: boolean;
-  telegramMorningSummary: boolean;
-  telegramEveningSummary: boolean;
-  telegramSummaryTime: string;
-  telegramEveningTime: string;
   theme: 'light' | 'dark';
   quickNote: string;
   userCountry: string;

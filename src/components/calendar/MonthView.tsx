@@ -1,3 +1,4 @@
+import { tasksOn } from '../../day/repeat';
 import React from 'react';
 import { usePlanner } from '../../context/PlannerContext';
 import { Task } from '../../types';
@@ -57,8 +58,8 @@ export const MonthView: React.FC<MonthViewProps> = ({ onSelectDate, onEditTask }
           const isCurrentMonth = isSameMonth(day, currentDate);
           const isDayToday = isToday(day);
 
-          const dayCalendarTasks = tasks.filter(
-            (t) => t.type === 'calendar' && t.date === dateStr && t.status !== 'done'
+          const dayCalendarTasks = tasksOn(tasks, dateStr).filter(
+            (t) => t.type === 'calendar' && t.status !== 'done'
           );
 
           const items = [

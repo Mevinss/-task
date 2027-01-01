@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { accountInUse, newId, removeAccount, saveAccount, saveOperation } from './actions';
-import { amountText, balance, dateLabel, effectOn, inMonth, money, parseAmount, savingsHistory, savingsTotal } from './calc';
+import { amountText, balance, byNewest, dateLabel, effectOn, inMonth, money, parseAmount, savingsHistory, savingsTotal } from './calc';
 import { useFinance } from './store';
 import { AddIcon, Bar, Button, Chip, Field, Icon, LinkButton, Problem, Screen, Sheet, Tabs, fieldClass } from './ui';
 import { IconPicker } from './Categories';
-import { byNewest } from './Operations';
 import { monthTitle } from './Overview';
 import type { Account, Operation } from './types';
 

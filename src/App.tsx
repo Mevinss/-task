@@ -12,7 +12,7 @@ import { ContactsView } from './components/contacts/ContactsView';
 import { SettingsView } from './components/settings/SettingsView';
 import { TaskModal } from './components/tasks/TaskModal';
 import { QuickAddModal } from './components/tasks/QuickAddModal';
-import { TelegramNotificationToast } from './components/notifications/TelegramNotificationToast';
+import { Notice } from './components/Notice';
 import { FinanceView, UndoToast } from './finance/FinanceView';
 import { OperationSheet } from './finance/OperationSheet';
 import { FinanceProvider, useFinance } from './finance/store';
@@ -118,7 +118,7 @@ const PlannerMainLayout: React.FC = () => {
         onClose={() => setIsQuickAddOpen(false)}
       />
 
-      <TelegramNotificationToast />
+      <Notice />
       {draft && <OperationSheet draft={draft} />}
       <NewPasswordSheet />
       <UndoToast />

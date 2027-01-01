@@ -1,3 +1,5 @@
+import { isRule, tasksOn } from '../day/repeat';
+import { dayKey } from '../finance/calc';
 import React, { useState } from 'react';
 import {
   Plus,
@@ -35,7 +37,9 @@ export const RightPanel: React.FC<RightPanelProps> = ({ onEditTask, onAddNewTask
   const unassignedTasks = tasks.filter((t) => t.type === 'unassigned' && t.status !== 'done');
   
   // Quick tasks (type 'quick')
-  const quickTasks = tasks.filter((t) => t.type === 'quick' && t.status !== 'done');
+  // Из повторяющихся видно только сегодняшнее, иначе список был бы бесконечным.
+  const today = dayKey(new Date());
+  const quickTasks = [...tasks.filter((t) => t.date !== today && !isRule(t)), ...tasksOn(tasks, today)].filter((t) => t.type === 'quick' && t.status !== 'done');
 
   const getGoalColor = (goalId: string | null) => {
     if (!goalId) return '#3B82F6';

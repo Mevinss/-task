@@ -165,7 +165,7 @@ export const StatementImport: React.FC = () => {
       </div>
       {locked && (
         <Sheet title="Файл защищён паролем" onClose={() => { setLocked(null); setPassword(''); setError(''); }} onSubmit={() => password && open(locked, password)} footer={<>{error && <Problem>{error}</Problem>}<Button type="submit" tone="accent" disabled={busy || !password}>Открыть</Button></>}>
-          <Field label="Пароль от PDF" hint="Его сообщает банк. Планер пароль не сохраняет"><input autoFocus type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} className={fieldClass} /></Field>
+          <Field label="Пароль от PDF" hint="Его сообщает банк. Noema пароль не сохраняет"><input autoFocus type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} className={fieldClass} /></Field>
         </Sheet>
       )}
       {target && (

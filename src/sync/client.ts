@@ -49,7 +49,7 @@ export function explain(e: unknown): string {
   if (code === 'email_address_not_authorized') return 'Supabase отправляет письма только на почту владельца проекта. Укажи её.';
   if (code === 'over_email_send_rate_limit') return 'Писем отправлено слишком много. Попробуй через час.';
   if (status === 429) return 'Слишком много попыток. Подожди несколько минут.';
-  if (code === 'PGRST205' || code === 'PGRST202' || code === '42P01') return 'В проекте Supabase ещё нет таблиц планера.';
+  if (code === 'PGRST205' || code === 'PGRST202' || code === '42P01') return 'В проекте Supabase не хватает таблиц или функций планера.';
   if ((e as Error)?.name === 'QuotaExceededError') return 'В браузере закончилось место, поэтому записи не синхронизированы.';
   return /[а-яё]/i.test(message) ? message : 'Не получилось. Попробуй ещё раз.';
 }

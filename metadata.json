@@ -1,5 +1,5 @@
 {
-  "name": "Планер-Дневник",
+  "name": "Noema",
   "description": "Персональный планер-дневник с центральным календарем, вечерней рефлексией, трекером привычек и интеграциями.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
