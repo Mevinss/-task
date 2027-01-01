@@ -41,7 +41,7 @@ export function parse(w: any, a: any, place: Place, at: number): Weather {
   };
 }
 
-const get = async (url: string) => {
+export const get = async (url: string) => {
   const r = await fetch(url, { signal: AbortSignal.timeout(12_000), referrerPolicy: 'no-referrer' });
   if (!r.ok) throw new Error(String(r.status));
   return r.json();

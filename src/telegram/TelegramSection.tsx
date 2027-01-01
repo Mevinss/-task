@@ -4,7 +4,7 @@ import { Button, LinkButton, Problem, Sheet } from '../finance/ui';
 import { explain, supabase } from '../sync/client';
 import { useSync } from '../sync/store';
 
-interface Status { owner: boolean; bot: string | null; linked: boolean; tasks: boolean; morning: boolean; evening: boolean; morning_at: string; evening_at: string }
+interface Status { owner: boolean; bot: string | null; linked: boolean; tasks: boolean; morning: boolean; evening: boolean; morning_at: string; evening_at: string; weekly: boolean; weekly_at: string }
 
 const SETUP: Record<string, string> = {
   token: 'Токена бота нет в настройках сайта, или Telegram его не принял. Проверь переменную TELEGRAM_BOT_TOKEN в Vercel и обнови сайт.',
@@ -66,17 +66,20 @@ export const TelegramSection: React.FC = () => {
   });
   const save = (patch: Partial<Status>) => {
     const old = status!, s = { ...old, ...patch };
-    if (!s.morning_at || !s.evening_at) return;
+    if (!s.morning_at || !s.evening_at || !s.weekly_at) return;
     setStatus(s);
     run(async () => {
-      try { await call('tg_settings', { p_tasks: s.tasks, p_morning: s.morning, p_evening: s.evening, p_morning_at: s.morning_at, p_evening_at: s.evening_at }); } catch (e) { setStatus(old); throw e; }
+      try {
+        if ('weekly' in patch || 'weekly_at' in patch) await call('tg_weekly', { p_on: s.weekly, p_at: s.weekly_at });
+        else await call('tg_settings', { p_tasks: s.tasks, p_morning: s.morning, p_evening: s.evening, p_morning_at: s.morning_at, p_evening_at: s.evening_at });
+      } catch (e) { setStatus(old); throw e; }
     });
   };
 
-  const time = (key: 'morning_at' | 'evening_at', label: string) => (
+  const time = (key: 'morning_at' | 'evening_at' | 'weekly_at', label: string) => (
     <input type="time" required aria-label={label} value={status![key]} onChange={(e) => save({ [key]: e.target.value })} className="h-11 px-3 rounded-xl border border-line bg-page text-ink text-base" />
   );
-  const row = (key: 'tasks' | 'morning' | 'evening', label: string, extra?: React.ReactNode) => (
+  const row = (key: 'tasks' | 'morning' | 'evening' | 'weekly', label: string, extra?: React.ReactNode) => (
     <li className="border-t border-line min-h-14 py-1.5 flex items-center gap-3">
       <label className="flex-1 min-h-11 flex items-center gap-3 cursor-pointer"><input type="checkbox" checked={status![key]} onChange={(e) => save({ [key]: e.target.checked })} className="size-5 accent-brand shrink-0" />{label}</label>
       {status![key] && extra}
@@ -111,6 +114,7 @@ export const TelegramSection: React.FC = () => {
             {row('tasks', 'Напоминать о делах')}
             {row('morning', 'План на день утром', time('morning_at', 'Время утреннего плана'))}
             {row('evening', 'Итог дня и настроение вечером', time('evening_at', 'Время вечернего итога'))}
+            {row('weekly', 'Итоги недели по воскресеньям', time('weekly_at', 'Время итогов недели'))}
           </ul>
           <div className="flex flex-wrap gap-x-5">
             <a href={`https://t.me/${status.bot}`} target="_blank" rel="noreferrer" className="min-h-11 px-1 font-semibold text-brand flex items-center">Открыть бота</a>

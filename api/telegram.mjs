@@ -21,10 +21,11 @@ const HELP = `Пиши обычными словами:
 <b>купить лампочку</b> положу в дела без даты
 
 /today план на сегодня
+/week итоги недели, сам пришлю их в воскресенье
 /money траты за месяц
 /mood отметить настроение
 /stop отключить бота`;
-const COMMANDS = [['today', 'План на сегодня'], ['money', 'Траты за месяц'], ['mood', 'Отметить настроение'], ['help', 'Что я умею']];
+const COMMANDS = [['today', 'План на сегодня'], ['week', 'Итоги недели'], ['money', 'Траты за месяц'], ['mood', 'Отметить настроение'], ['help', 'Что я умею']];
 
 const secret = (name) => createHmac('sha256', process.env.TELEGRAM_BOT_TOKEN ?? '').update(`planner:${name}`).digest('hex');
 const same = (a, b) => { const [x, y] = [a, b].map((v) => createHash('sha256').update(String(v)).digest()); return timingSafeEqual(x, y); };
@@ -108,6 +109,58 @@ export function eveningView(d) {
   return view(text, d.mood ? [] : moodRows(d.today));
 }
 
+const PER_WEEK = { daily: 7, '5x_week': 5, '3x_week': 3, weekly: 1 };
+const between = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
+/** Числа недели. Правила те же, что на экране «Статистика» (src/components/stats/stats.ts): сегодняшнее несделанное ещё не пропущено. */
+export function weekSums(w) {
+  const sunday = addDays(w.monday, 6), end = w.today < sunday ? w.today : sunday;
+  const due = w.tasks.filter((t) => t.date <= end && (t.status === 'done' || t.date < w.today));
+  const spent = (from, to) => w.operations.filter((o) => o.date >= from && o.date <= to).reduce((n, o) => n + (o.kind === 'refund' ? -o.amount : o.amount), 0);
+  const by = new Map();
+  for (const o of w.operations) if (o.date >= w.monday && o.date <= end) by.set(o.categoryId ?? '', (by.get(o.categoryId ?? '') ?? 0) + (o.kind === 'refund' ? -o.amount : o.amount));
+  const count = new Map();
+  w.moods.forEach((m) => count.set(m, (count.get(m) ?? 0) + 1));
+  return {
+    end, done: due.filter((t) => t.status === 'done').length, all: due.length, missed: due.filter((t) => t.status !== 'done'),
+    left: w.tasks.filter((t) => t.date === w.today && t.status !== 'done').length,
+    habits: w.habits.flatMap((h) => {
+      const from = h.first > w.monday ? h.first : w.monday, last = end === w.today && !h.days.includes(w.today) ? addDays(end, -1) : end;
+      if (from > last) return [];
+      const planned = Math.max(1, Math.round((between(from, last) * (PER_WEEK[h.frequency] ?? 7)) / 7));
+      return [{ title: h.title, planned, done: Math.min(planned, h.days.filter((d) => d <= end).length) }];
+    }),
+    moods: [...count].sort((a, b) => b[1] - a[1]),
+    spent: spent(w.monday, end), before: w.covered ? spent(addDays(w.monday, -7), addDays(end, -7)) : null,
+    top: [...by].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]),
+  };
+}
+const plainDate = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+export function weekView(w) {
+  const s = weekSums(w), sunday = addDays(w.monday, 6), over = w.today >= sunday;
+  const range = w.monday.slice(0, 7) === sunday.slice(0, 7) ? `${+w.monday.slice(8)}–${plainDate(sunday)}` : `${plainDate(w.monday)} – ${plainDate(sunday)}`;
+  const diff = s.before === null ? null : s.spent - s.before;
+  const than = over ? 'чем неделей раньше' : 'чем за те же дни прошлой недели';
+  // Повтор, пропущенный несколько раз, занимает одну строку.
+  const missed = new Map();
+  s.missed.forEach((t) => missed.set(t.title, (missed.get(t.title) ?? 0) + 1));
+  const lost = [...missed];
+  const blocks = [
+    s.all || s.left ? [
+      '<b>Дела</b>', s.all ? `Сделано ${s.done} из ${s.all}` : '', s.left ? `На сегодня ещё ${plural(s.left, 'дело', 'дела', 'дел')}` : '',
+      lost.length ? `Не сделано:\n${lost.slice(0, 5).map(([title, n]) => `▫️ ${esc(title)}${n > 1 ? `, ${plural(n, 'раз', 'раза', 'раз')}` : ''}`).join('\n')}${lost.length > 5 ? `\nи ещё ${lost.length - 5}` : ''}` : '',
+    ] : [],
+    s.habits.length ? ['<b>Привычки</b>', ...s.habits.slice(0, 10).map((h) => `${h.done >= h.planned ? '✅' : '▫️'} ${esc(h.title)}: ${h.done} из ${h.planned}`)] : [],
+    s.moods.length ? ['<b>Настроение</b>', ...s.moods.slice(0, 3).map(([m, n]) => `${faceOf(m) || 'Другое'}: ${plural(n, 'день', 'дня', 'дней')}`)] : [],
+    w.operations.some((o) => o.date >= w.monday && o.date <= s.end) ? [
+      '<b>Траты</b>', `Всего ${money(s.spent)}`, diff === null ? '' : diff ? `На ${money(Math.abs(diff))} ${diff > 0 ? 'больше' : 'меньше'}, ${than}` : 'Столько же, сколько неделей раньше',
+      ...s.top.slice(0, 3).map(([id, n]) => `${esc(nameOf(w.categories, id, 'Без категории'))}: ${money(n)}`),
+    ] : [],
+  ].map((b) => b.filter(Boolean).join('\n')).filter(Boolean);
+  const next = addDays(w.monday, 7);
+  return view([`<b>${over ? 'Итоги недели' : 'Неделя пока идёт'}, ${range}</b>`, ...(blocks.length ? blocks : ['За эту неделю записей нет.'])].join('\n\n'),
+    [[button('← Неделя раньше', `w:${addDays(w.monday, -7)}`), ...(next <= w.today ? [button('Неделя позже →', `w:${next}`)] : [])]]);
+}
+
 const categories = (d, kind) => d.categories.filter((c) => c.kind === kind);
 export function operationView(op, d, pick = false) {
   const known = d.categories.some((c) => c.id === op.categoryId);
@@ -172,6 +225,7 @@ async function onMessage(message, update) {
   if (!d) return send(chat, view(STRANGER));
   if (word === 'stop') { await mine('tg_unlink', chat); return send(chat, view('Бот отключён, напоминаний больше не будет. Записи в планере остались.')); }
   if (word === 'today') return send(chat, dayView(d));
+  if (word === 'week') return send(chat, weekView(await mine('tg_week', chat)));
   if (word === 'money') return send(chat, moneyView(d));
   if (word === 'mood') return send(chat, view(d.mood ? `Сейчас отмечено: ${faceOf(d.mood)}. Можно изменить:` : 'Какая погода внутри?', moodRows(d.today)));
   if (word) return send(chat, view(HELP));
@@ -208,6 +262,12 @@ async function onButton(q) {
     if (!MOODS.some(([m]) => m === value) || !(await mine('tg_mood', chat, { p_date: id, p_mood: value }))) return GONE;
     await edit(view(`Настроение отмечено: ${faceOf(value)}`));
     return 'Записано';
+  }
+  if (act === 'w') {
+    const w = /^\d{4}-\d{2}-\d{2}$/.test(id) && (await mine('tg_week', chat, { p_monday: id }));
+    if (!w) return GONE;
+    await edit(weekView(w));
+    return;
   }
   if (act === 'h' || act === 'd') {
     const before = await read();
@@ -272,6 +332,7 @@ async function remind() {
       const d = await mine('tg_read', chat);
       if (!d) return;
       const v = kind === 'morning' ? dayView(d, `<b>Доброе утро! Сегодня ${dateText(d.today)}</b>`) : kind === 'evening' ? eveningView(d)
+        : kind === 'week' ? weekView(await mine('tg_week', chat))
         : view(`⏰ <b>${esc(data.title)}</b>${data.startTime && !data.reminderAt ? `\nв ${esc(data.startTime)}` : ''}`, [[button('✓ Сделано', `d:${data.id}:1`), button('На завтра', `z:${data.id}`)].filter(fits)]);
       await send(chat, v).catch((e) => { if (e.code === 403 || e.code === 400) throw e; return send(chat, v); });
       sent++;

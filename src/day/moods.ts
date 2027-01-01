@@ -40,21 +40,6 @@ export function monthMoods(entries: DiaryEntry[], month: string): { mood: Mood; 
 }
 
 export const BAD_AIR = 100;
-/**
- * Настроение, дни которого заметно чаще остальных пришлись на грязный воздух.
- * Зимой грязно почти всегда, поэтому сравниваем с остальными днями, а не просто считаем.
- */
-export function airMatch(entries: DiaryEntry[], month: string): { mood: Mood; bad: number; days: number } | null {
-  const days = entries.filter((e) => e.mood && e.aqi !== undefined && e.date.startsWith(month));
-  if (days.length < 14) return null;
-  const share = (l: DiaryEntry[]) => l.filter((e) => e.aqi! > BAD_AIR).length / l.length;
-  const found = monthMoods(days, month).flatMap(({ mood, days: n }) => {
-    const mine = days.filter((e) => e.mood === mood), rest = days.filter((e) => e.mood !== mood);
-    if (n < 4 || rest.length < 7 || share(mine) < 0.6 || share(mine) - share(rest) < 0.3) return [];
-    return [{ mood, days: n, bad: mine.filter((e) => e.aqi! > BAD_AIR).length, gap: share(mine) - share(rest) }];
-  }).sort((a, b) => b.gap - a.gap)[0];
-  return found ? { mood: found.mood, bad: found.bad, days: found.days } : null;
-}
 
 export function plural(n: number, one: string, few: string, many: string) {
   const d = n % 10, h = n % 100;

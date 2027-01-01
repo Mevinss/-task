@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { understand } from '../../api/_words.mjs';
-import { makeTask, repeatText } from '../../api/telegram.mjs';
+import { makeTask, repeatText, weekView } from '../../api/telegram.mjs';
 import { align, repeatsOn } from '../day/repeat';
 import type { Task } from '../types';
 
@@ -91,4 +91,18 @@ test('повтор записывается так же, как в прилож�
   assert.equal(align(t), t);
   assert.deepEqual(['2027-01-04', '2027-01-05', '2027-01-06'].map((d) => repeatsOn(t, d)), [true, false, true]);
   assert.deepEqual([t, makeTask(u('по будням в 9 работа'), 'x'), makeTask(u('каждый месяц 31 числа отчёт'), 'x')].map(repeatText), ['по понедельникам и средам', 'по будням', 'каждый месяц 31-го числа']);
+});
+
+test('итоги недели: что видно в сообщении', () => {
+  const w = { today: '2027-01-10', monday: '2027-01-04', covered: true, moods: ['joy', 'tired', 'joy'],
+    tasks: [{ title: 'Бег', date: '2027-01-04', status: 'done' }, { title: 'Отчёт <1>', date: '2027-01-05', status: 'todo' }, { title: 'Душ', date: '2027-01-05', status: 'todo' }, { title: 'Душ', date: '2027-01-06', status: 'todo' }, { title: 'Ужин', date: '2027-01-10', status: 'todo' }],
+    habits: [{ title: 'Вода', frequency: 'daily', first: '2026-12-01', days: ['2027-01-04', '2027-01-05'] }, { title: 'Зал', frequency: '3x_week', first: '2026-12-01', days: ['2027-01-04', '2027-01-06', '2027-01-08', '2027-01-10'] }],
+    categories: [{ id: 'food', name: 'Еда' }],
+    operations: [{ kind: 'expense', amount: 500000, date: '2027-01-04', categoryId: 'food' }, { kind: 'refund', amount: 100000, date: '2027-01-05', categoryId: 'food' }, { kind: 'expense', amount: 900000, date: '2026-12-30', categoryId: 'food' }] };
+  const v: any = weekView(w), text = v.text.replace(/\u00a0/g, ' ');
+  assert.equal(text, '<b>Итоги недели, 4–10 января</b>\n\n<b>Дела</b>\nСделано 1 из 4\nНа сегодня ещё 1 дело\nНе сделано:\n▫️ Отчёт &lt;1&gt;\n▫️ Душ, 2 раза\n\n<b>Привычки</b>\n▫️ Вода: 2 из 6\n✅ Зал: 3 из 3\n\n<b>Настроение</b>\n😄 Радость: 2 дня\n😴 Усталость: 1 день\n\n<b>Траты</b>\nВсего 4 000 ₸\nНа 5 000 ₸ меньше, чем неделей раньше\nЕда: 4 000 ₸');
+  assert.deepEqual(v.reply_markup.inline_keyboard[0].map((b: any) => b.callback_data), ['w:2026-12-28']);
+  const empty: any = weekView({ ...w, today: '2027-01-06', monday: '2026-12-28', tasks: [], habits: [], moods: [], operations: [] });
+  assert.match(empty.text, /28 декабря – 3 января<\/b>\n\nЗа эту неделю записей нет/);
+  assert.equal(empty.reply_markup.inline_keyboard[0].length, 2);
 });
